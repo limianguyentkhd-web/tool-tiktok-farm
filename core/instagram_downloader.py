@@ -326,30 +326,33 @@ class InstagramDownloader:
 
         download_result = None
 
-        # 1. Thử yt-dlp trước nếu có cookie_file
+        # 1. Thử yt-dlp trước (tối ưu tốc độ cao và tự động gộp audio)
+        ydl_opts = {
+            "outtmpl": os.path.join(self.raw_dir, f"{clean_name}.%(ext)s"),
+            "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+            "merge_output_format": "mp4",
+            "ffmpeg_location": self.ffmpeg_path,
+            "quiet": True,
+            "no_warnings": True,
+            "nocheckcertificate": True,
+        }
         if self.cookie_file and os.path.exists(self.cookie_file):
+            ydl_opts["cookiefile"] = self.cookie_file
             self.log_callback("YTDLP", f"Sử dụng cookie file: {os.path.basename(self.cookie_file)}")
-            ydl_opts = {
-                "outtmpl": os.path.join(self.raw_dir, f"{clean_name}.%(ext)s"),
-                "cookiefile": self.cookie_file,
-                "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
-                "merge_output_format": "mp4",
-                "quiet": True,
-                "no_warnings": True,
-                "nocheckcertificate": True,
-            }
-            try:
-                with YoutubeDL(ydl_opts) as ydl:
-                    info = ydl.extract_info(url, download=True)
-                    if info:
-                        fn = ydl.prepare_filename(info)
-                        if not fn.endswith(".mp4"):
-                            fn = os.path.splitext(fn)[0] + ".mp4"
-                        title = info.get("title", f"Instagram {shortcode}")
+
+        try:
+            with YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                if info:
+                    fn = ydl.prepare_filename(info)
+                    if not fn.endswith(".mp4"):
+                        fn = os.path.splitext(fn)[0] + ".mp4"
+                    title = info.get("title", f"Instagram {shortcode}")
+                    if os.path.exists(fn) and os.path.getsize(fn) > 50000:
                         download_result = (fn, title)
                         self.log_callback("YTDLP", f"✅ yt-dlp tải video thành công!")
-            except Exception as e:
-                self.log_callback("YTDLP", f"yt-dlp gặp hạn chế: {str(e)[:120]}, chuyển sang Sniffer...")
+        except Exception as e:
+            self.log_callback("YTDLP", f"yt-dlp thông báo: {str(e)[:120]}, chuyển sang Sniffer...")
 
         # 2. Fallback sang Playwright Sniffer nếu yt-dlp không thành công
         if not download_result:
