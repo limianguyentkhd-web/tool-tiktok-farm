@@ -154,7 +154,7 @@ class AutoLoginEngine:
                 
         return unassigned
 
-    def fetch_hotmail_otp(self, email: str, pass_mail: str, max_retries: int = 5) -> Optional[str]:
+    def fetch_hotmail_otp(self, email: str, pass_mail: str, max_retries: int = 6) -> Optional[str]:
         """Tự động mở Playwright headless để đăng nhập Hotmail và lấy mã OTP TikTok 6 số mới nhất."""
         self.log_callback("HOTMAIL", f"📧 Đang kết nối tới hòm thư {email} để lấy mã OTP TikTok...")
         try:
@@ -169,42 +169,75 @@ class AutoLoginEngine:
                 page.wait_for_selector('input[type="email"]', timeout=15000)
                 page.fill('input[type="email"]', email)
                 page.click('button[type="submit"], input[type="submit"]')
+                time.sleep(2)
 
-                page.wait_for_selector('input[type="password"]', timeout=15000)
-                page.fill('input[type="password"]', pass_mail)
+                # Kiểm tra tuỳ chọn "Other ways to sign in"
+                try:
+                    if page.is_visible('text="Other ways to sign in"'):
+                        page.click('text="Other ways to sign in"')
+                        time.sleep(1.5)
+                    if page.is_visible('text="Use your password"'):
+                        page.click('text="Use your password"')
+                        time.sleep(1.5)
+                except Exception:
+                    pass
+
+                # Điền mật khẩu
+                page.wait_for_selector('input[type="password"], input[name="passwd"]', timeout=15000)
+                
+                # Thử pass_mail gốc trước
+                page.fill('input[type="password"], input[name="passwd"]', pass_mail)
                 page.click('button[type="submit"], input[type="submit"]')
+                time.sleep(3)
+
+                # Nếu báo sai mật khẩu và pass_mail chưa có '@', thử thêm '@'
+                if page.is_visible('text="That password is incorrect"'):
+                    if not pass_mail.endswith("@"):
+                        self.log_callback("HOTMAIL", "🔑 Thử lại mật khẩu kèm hậu tố '@'...")
+                        page.fill('input[type="password"], input[name="passwd"]', pass_mail + "@")
+                        page.click('button[type="submit"], input[type="submit"]')
+                        time.sleep(3)
+
+                # Xử lý thông báo "We're updating our terms" -> Next
+                try:
+                    if page.is_visible('button:has-text("Next"), input[value="Next"]'):
+                        page.click('button:has-text("Next"), input[value="Next"]')
+                        time.sleep(2.5)
+                except Exception:
+                    pass
 
                 # Bấm Stay signed in nếu có
                 try:
-                    page.wait_for_selector('button#acceptButton, input#idSIButton9', timeout=6000)
-                    page.click('button#acceptButton, input#idSIButton9')
+                    if page.is_visible('#acceptButton, input[value="Yes"], button:has-text("Yes")', timeout=5000):
+                        page.click('#acceptButton, input[value="Yes"], button:has-text("Yes")')
+                        time.sleep(2)
                 except Exception:
                     pass
 
                 # 2. Truy cập Outlook Web Mail
-                page.goto("https://outlook.live.com/mail/0/", wait_until="domcontentloaded", timeout=30000)
-                time.sleep(4)
+                page.goto("https://outlook.live.com/mail/0/inbox", wait_until="domcontentloaded", timeout=40000)
+                time.sleep(5)
 
                 otp_code = None
                 for attempt in range(max_retries):
-                    content = page.content()
+                    body = page.inner_text("body")
                     
-                    # Tìm mã 6 số trong nội dung trang (mẫu TikTok OTP)
-                    # TikTok OTP thường có dạng: "xxx xxx is your TikTok verification code" hoặc "Mã xác minh TikTok của bạn là xxxxxx"
-                    matches = re.findall(r'\b(\d{6})\b', content)
-                    # Lọc mã không phải năm (như 2024, 2025, 2026...)
-                    valid_codes = [c for c in matches if not c.startswith("202")]
-                    
-                    if valid_codes:
-                        otp_code = valid_codes[0]
-                        self.log_callback("HOTMAIL", f"🎉 ĐÃ TÌM THẤY MÃ OTP: {otp_code}")
+                    # Tìm theo dòng có TikTok / code / mã
+                    for line in body.split("\n"):
+                        if any(w in line.lower() for w in ["tiktok", "verification", "code", "mã"]):
+                            m = re.findall(r"\b(\d{6})\b", line)
+                            if m:
+                                otp_code = m[0]
+                                self.log_callback("HOTMAIL", f"🎉 ĐÃ TÌM THẤY MÃ OTP TIKTOK: {otp_code}")
+                                break
+                    if otp_code:
                         break
 
                     # Thử kiểm tra thư mục Junk (Rác) nếu hộp thư chính chưa có
-                    if attempt == 2:
+                    if attempt == 1:
                         self.log_callback("HOTMAIL", "🔍 Kiểm tra hòm thư Junk Email (Rác)...")
-                        page.goto("https://outlook.live.com/mail/0/junkemail", wait_until="domcontentloaded", timeout=20000)
-                        time.sleep(3)
+                        page.goto("https://outlook.live.com/mail/0/junkemail", wait_until="domcontentloaded", timeout=25000)
+                        time.sleep(4)
 
                     self.log_callback("HOTMAIL", f"⏳ Chờ mã gửi về... Lần {attempt + 1}/{max_retries}")
                     time.sleep(5)
