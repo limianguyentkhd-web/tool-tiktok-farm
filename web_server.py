@@ -25,6 +25,9 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
+RAW_VIDEOS_DIR = os.path.join(BASE_DIR, "raw_videos")
+VIDEOS_DIR = os.path.join(BASE_DIR, "videos")
+
 from core.config import load_config, save_config
 from core.device_manager import DeviceManager
 from core.account_manager import AccountProfileManager
@@ -443,6 +446,42 @@ def koc_stop():
     ok, msg = koc_worker.stop_outreach()
     add_log("KOC", "⏹ Đã dừng chiến dịch tiếp cận KOC.")
     return jsonify({"status": "ok", "message": msg})
+
+@app.route("/api/koc/ingest", methods=["POST", "OPTIONS"])
+def koc_ingest():
+    """Nhận data KOC cào từ Chrome Google Search đưa thẳng vào Database & Excel"""
+    if request.method == "OPTIONS":
+        resp = jsonify({"status": "ok"})
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Accept"
+        resp.headers["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        return resp, 200
+        
+    data = request.json or {}
+    koc_items = data.get("kocs", [])
+    if not koc_items and isinstance(data, list):
+        koc_items = data
+        
+    if not koc_items:
+        return jsonify({"status": "error", "message": "Không có dữ liệu KOC nào được gửi lên"}), 400
+        
+    import koc_queue_manager
+    added = koc_queue_manager.add_koc_to_queue(koc_items)
+    total = len(koc_queue_manager.load_db())
+    
+    msg = f"📥 Đã nạp thành công {added} KOC mới vào Database & Excel (Tổng hiện có: {total})"
+    add_log("KOC", msg)
+    
+    resp = jsonify({
+        "status": "ok",
+        "added": added,
+        "total": total,
+        "message": msg
+    })
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    return resp
+
 
 # =========================================================================
 # AUTO LOGIN NEW ACCOUNTS ENDPOINTS
