@@ -797,13 +797,22 @@ def api_instagram_download():
         try:
             from core.instagram_downloader import InstagramDownloader
             dl = InstagramDownloader(log_callback=log_instagram_event)
-            log_instagram_event("START", f"Bắt đầu tải video từ Instagram: {url} (Auto Reup: {auto_reup})")
-            res = dl.download_url(url, auto_reup=auto_reup)
-            instagram_status["last_result"] = res
-            if res and res.get("success"):
-                log_instagram_event("DONE", f"✅ Tải và xử lý hoàn tất! File: {os.path.basename(res['final_video'])}")
+            is_channel = data.get("is_channel", False) or ("/reel/" not in url and "/p/" not in url)
+            
+            if is_channel:
+                limit = int(data.get("limit", 3))
+                log_instagram_event("START", f"Bắt đầu quét & tải hàng loạt từ Kênh Instagram: {url} (Số lượng: {limit}, Auto Reup: {auto_reup})")
+                results = dl.download_channel_batch(url, max_videos=limit, auto_reup=auto_reup)
+                instagram_status["last_result"] = {"success": len(results) > 0, "batch": results, "count": len(results)}
+                log_instagram_event("DONE", f"✅ Hoàn tất tải {len(results)} Reels từ Kênh Instagram!")
             else:
-                log_instagram_event("ERROR", f"❌ Không thể tải video: {res.get('error') if res else 'Unknown'}")
+                log_instagram_event("START", f"Bắt đầu tải video từ Instagram: {url} (Auto Reup: {auto_reup})")
+                res = dl.download_url(url, auto_reup=auto_reup)
+                instagram_status["last_result"] = res
+                if res and res.get("success"):
+                    log_instagram_event("DONE", f"✅ Tải và xử lý hoàn tất! File: {os.path.basename(res['final_video'])}")
+                else:
+                    log_instagram_event("ERROR", f"❌ Không thể tải video: {res.get('error') if res else 'Unknown'}")
         except Exception as ex:
             log_instagram_event("ERROR", f"Lỗi ngoại lệ: {ex}")
         finally:
@@ -811,6 +820,24 @@ def api_instagram_download():
 
     threading.Thread(target=bg_download, daemon=True).start()
     return jsonify({"status": "ok", "message": "Đã bắt đầu tiến trình tải video Instagram ngầm!"})
+
+@app.route('/api/instagram/channel/scan', methods=['POST'])
+def api_instagram_channel_scan():
+    """Quét danh sách link Reels từ Kênh Instagram."""
+    data = request.json or {}
+    channel_url = data.get("channel_url", "").strip()
+    limit = int(data.get("limit", 10))
+
+    if not channel_url:
+        return jsonify({"status": "error", "message": "Vui lòng nhập link Kênh hoặc Username Instagram!"}), 400
+
+    try:
+        from core.instagram_downloader import InstagramDownloader
+        dl = InstagramDownloader(log_callback=log_instagram_event)
+        reels = dl.fetch_channel_reels(channel_url, max_count=limit)
+        return jsonify({"status": "ok", "channel": channel_url, "count": len(reels), "reels": reels})
+    except Exception as ex:
+        return jsonify({"status": "error", "message": str(ex)}), 500
 
 @app.route('/api/instagram/videos', methods=['GET'])
 def api_instagram_get_videos():

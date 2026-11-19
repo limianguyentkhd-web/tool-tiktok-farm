@@ -826,9 +826,40 @@
             </h4>
 
             <div>
-              <label class="block text-xs text-[#a6adc8] mb-1 font-medium">Đường dẫn Instagram Reel hoặc Post:</label>
-              <input type="text" id="igInputUrl" placeholder="Ví dụ: https://www.instagram.com/reel/Cxxxxxx/ hoặc https://www.instagram.com/p/..." 
+              <label class="block text-xs text-[#a6adc8] mb-1 font-medium">Đường dẫn Instagram Reel HOẶC Kênh Instagram (Profile URL / @username):</label>
+              <input type="text" id="igInputUrl" placeholder="Ví dụ: https://www.instagram.com/433/ hoặc @pubity hoặc link Reel: https://www.instagram.com/reel/..." 
                 class="w-full bg-[#11111b] border border-[#313244] rounded-lg px-3.5 py-2.5 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#f38ba8] transition">
+              
+              <!-- Quick Channel Pills -->
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                <span class="text-[10px] text-[#6c7086]">Gợi ý kênh:</span>
+                <button type="button" onclick="setIgChannel('https://www.instagram.com/433/')" class="text-[10px] bg-[#181825] hover:bg-[#f38ba8] hover:text-[#11111b] text-[#cdd6f4] border border-[#313244] px-2 py-0.5 rounded transition">⚽ @433 (Bóng đá)</button>
+                <button type="button" onclick="setIgChannel('https://www.instagram.com/pubity/')" class="text-[10px] bg-[#181825] hover:bg-[#f38ba8] hover:text-[#11111b] text-[#cdd6f4] border border-[#313244] px-2 py-0.5 rounded transition">😂 @pubity (Viral)</button>
+                <button type="button" onclick="setIgChannel('https://www.instagram.com/buzzfeedtasty/')" class="text-[10px] bg-[#181825] hover:bg-[#f38ba8] hover:text-[#11111b] text-[#cdd6f4] border border-[#313244] px-2 py-0.5 rounded transition">🍳 @buzzfeedtasty (Bếp)</button>
+                <button type="button" onclick="setIgChannel('https://www.instagram.com/cinematicedits/')" class="text-[10px] bg-[#181825] hover:bg-[#f38ba8] hover:text-[#11111b] text-[#cdd6f4] border border-[#313244] px-2 py-0.5 rounded transition">🎬 @cinematicedits (Phim)</button>
+                <button type="button" onclick="setIgChannel('https://www.instagram.com/techinsider/')" class="text-[10px] bg-[#181825] hover:bg-[#f38ba8] hover:text-[#11111b] text-[#cdd6f4] border border-[#313244] px-2 py-0.5 rounded transition">🤖 @techinsider (Tech)</button>
+                <button type="button" onclick="setIgChannel('https://www.instagram.com/physicsfun/')" class="text-[10px] bg-[#181825] hover:bg-[#f38ba8] hover:text-[#11111b] text-[#cdd6f4] border border-[#313244] px-2 py-0.5 rounded transition">🔬 @physicsfun (3D)</button>
+                <button type="button" onclick="setIgChannel('https://www.instagram.com/lofigirl/')" class="text-[10px] bg-[#181825] hover:bg-[#f38ba8] hover:text-[#11111b] text-[#cdd6f4] border border-[#313244] px-2 py-0.5 rounded transition">🎵 @lofigirl (Nhạc)</button>
+                <button type="button" onclick="setIgChannel('https://www.instagram.com/mindset.therapy/')" class="text-[10px] bg-[#181825] hover:bg-[#f38ba8] hover:text-[#11111b] text-[#cdd6f4] border border-[#313244] px-2 py-0.5 rounded transition">✨ @mindset.therapy</button>
+              </div>
+            </div>
+
+            <!-- Channel Options -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block text-[11px] text-[#a6adc8] mb-1 font-medium">Số lượng Reels (nếu là link Kênh):</label>
+                <select id="igChannelLimit" class="w-full bg-[#11111b] border border-[#313244] rounded-lg px-2.5 py-1.5 text-xs text-[#cdd6f4] focus:outline-none">
+                  <option value="1">1 video mới nhất</option>
+                  <option value="3" selected>3 video mới nhất</option>
+                  <option value="5">5 video mới nhất</option>
+                  <option value="10">10 video mới nhất</option>
+                </select>
+              </div>
+              <div class="flex items-end">
+                <button type="button" onclick="scanIgChannel()" class="w-full bg-[#181825] hover:bg-[#313244] text-[#89b4fa] font-medium py-1.5 px-3 rounded-lg text-xs transition flex items-center justify-center gap-1.5 border border-[#89b4fa]/30 shadow-sm">
+                  <span>🔍</span> Quét Xem Danh Sách Reels
+                </button>
+              </div>
             </div>
 
             <!-- Auto-reup Toggle -->
@@ -850,7 +881,7 @@
             <!-- Action Buttons -->
             <div class="flex flex-wrap gap-2.5 pt-2">
               <button onclick="startInstagramDownload()" id="btnIgDownload" class="flex-1 bg-gradient-to-r from-[#f38ba8] to-[#fab387] hover:opacity-90 text-[#11111b] font-bold py-2.5 px-4 rounded-lg text-xs shadow-md transition flex items-center justify-center gap-2">
-                <span>🚀</span> Bắt Đầu Tải Video
+                <span>🚀</span> Tải Video / Kênh Instagram
               </button>
               <button onclick="openInstagramLogin()" class="bg-[#313244] hover:bg-[#45475a] text-[#cdd6f4] font-semibold py-2.5 px-3 rounded-lg text-xs transition flex items-center gap-1.5" title="Mở trình duyệt đăng nhập Instagram để lấy cookie tự động">
                 <span>🌐</span> Đăng Nhập IG
@@ -1464,20 +1495,48 @@
       startIgStatusPolling();
     }
 
+    function setIgChannel(url) {
+      document.getElementById("igInputUrl").value = url;
+      showToast("Đã chọn kênh: " + url, "📸");
+    }
+
+    async function scanIgChannel() {
+      const url = document.getElementById("igInputUrl").value.trim();
+      if (!url) {
+        showToast("Vui lòng nhập link Kênh hoặc Username Instagram!", "⚠️");
+        return;
+      }
+      const limit = document.getElementById("igChannelLimit").value;
+      showToast("Đang quét danh sách Reels từ kênh...", "🔍");
+      try {
+        const res = await apiCall("/api/instagram/channel/scan", "POST", { channel_url: url, limit: parseInt(limit) });
+        if (res && res.status === "ok") {
+          showToast(`Tìm thấy ${res.count} Reels từ kênh ${url}! Bấm 'Tải Video / Kênh' để tải.`, "🎉");
+          startIgStatusPolling();
+        } else {
+          showToast(res ? res.message : "Quét kênh thất bại", "❌");
+        }
+      } catch (e) {
+        showToast("Lỗi kết nối tới máy chủ", "❌");
+      }
+    }
+
     async function startInstagramDownload() {
       const url = document.getElementById("igInputUrl").value.trim();
       if (!url) {
-        showToast("Vui lòng nhập link Instagram Reel / Video!", "⚠️");
+        showToast("Vui lòng nhập link Instagram Reel hoặc Kênh!", "⚠️");
         return;
       }
       const autoReup = document.getElementById("igAutoReupToggle").checked;
+      const limit = parseInt(document.getElementById("igChannelLimit").value) || 3;
+      const isChannel = (!url.includes("/reel/") && !url.includes("/p/")) || url.startsWith("@");
       
       const btn = document.getElementById("btnIgDownload");
       btn.disabled = true;
       btn.innerHTML = `<span class="animate-spin">⏳</span> Đang Xử Lý...`;
 
-      showToast("Bắt đầu tiến trình tải video Instagram...", "🚀");
-      await apiCall("/api/instagram/download", "POST", { url, auto_reup: autoReup });
+      showToast(isChannel ? `Bắt đầu quét & tải ${limit} Reels từ kênh...` : "Bắt đầu tải video Instagram...", "🚀");
+      await apiCall("/api/instagram/download", "POST", { url, auto_reup: autoReup, is_channel: isChannel, limit });
       startIgStatusPolling();
     }
 

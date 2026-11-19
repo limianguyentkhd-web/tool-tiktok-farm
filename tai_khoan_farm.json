@@ -38,7 +38,9 @@
     "current_followers": 1092,
     "current_following": 253,
     "current_likes": 3765,
-    "backup_channel_url": "https://www.youtube.com/@HảiX4/shorts"
+    "backup_channel_url": "https://www.youtube.com/@HảiX4/shorts",
+    "source_ig_url": "https://www.instagram.com/tastyjapan/",
+    "source_ig_name": "Tasty Japan Creative Life"
   },
   {
     "stt": 4,
@@ -71,7 +73,9 @@
     "migration_guide": "Nhập ID + Pass. Giữ nguyên dải IP Proxy cũ để tránh checkpoint New Device.",
     "pros": "Đơn giản nhất, không phụ thuộc email",
     "cons": "Đổi máy + IP mới dễ bị nghi ngờ đòi xác minh thiết bị cũ",
-    "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts"
+    "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts",
+    "source_ig_url": "https://www.instagram.com/cinematicedits/",
+    "source_ig_name": "Cinematic Edits & Movie Clips"
   },
   {
     "serial": "ce051715eaf458370d",
@@ -108,7 +112,9 @@
     "migration_guide": "Thêm tài khoản Google vào Cài đặt Android -> Mở TikTok bấm Continue with Google. Cần lưu 10 Backup Code 8 số.",
     "pros": "Trust cao nhất, ít bị bóp tương tác, 1 chạm",
     "cons": "Phải login Google vào Android trước, cẩn thận 2FA",
-    "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts"
+    "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts",
+    "source_ig_url": "https://www.instagram.com/cinematicedits/",
+    "source_ig_name": "Cinematic Edits & Movie Clips"
   },
   {
     "serial": "9889da304447393259",
@@ -148,7 +154,9 @@
     "migration_guide": "Nhập Username + Pass TikTok. Nếu đòi OTP thì mở webmail riêng (primehubcloud/megacloudx/trustlark) đọc mã hoặc nạp aweme_user.xml qua root.",
     "pros": "Có sẵn Cookie/Token, webmail riêng nhận mã tức thì",
     "cons": "Tên miền webmail bên thứ 3 có thể die sau vài tháng",
-    "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts"
+    "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts",
+    "source_ig_url": "https://www.instagram.com/cinematicedits/",
+    "source_ig_name": "Cinematic Edits & Movie Clips"
   },
   {
     "serial": "988a17344c564b5657",
@@ -193,7 +201,9 @@
     "migration_guide": "Nhập Username + Pass TikTok. Nếu đòi OTP thì mở webmail riêng (primehubcloud/megacloudx/trustlark) đọc mã hoặc nạp aweme_user.xml qua root.",
     "pros": "Có sẵn Cookie/Token, webmail riêng nhận mã tức thì",
     "cons": "Tên miền webmail bên thứ 3 có thể die sau vài tháng",
-    "backup_channel_url": "https://www.youtube.com/@BinViMạch/shorts"
+    "backup_channel_url": "https://www.youtube.com/@BinViMạch/shorts",
+    "source_ig_url": "https://www.instagram.com/techinsider/",
+    "source_ig_name": "Tech Insider & Gadgets"
   },
   {
     "stt": 2,
@@ -237,7 +247,9 @@
     "migration_guide": "Nhập Username + Pass TikTok. Nếu đòi OTP thì mở webmail riêng (primehubcloud/megacloudx/trustlark) đọc mã hoặc nạp aweme_user.xml qua root.",
     "pros": "Có sẵn Cookie/Token, webmail riêng nhận mã tức thì",
     "cons": "Tên miền webmail bên thứ 3 có thể die sau vài tháng",
-    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts"
+    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts",
+    "source_ig_url": "https://www.instagram.com/pubity/",
+    "source_ig_name": "Pubity Viral Reels"
   },
   {
     "serial": "ce011821c38b263b05",
@@ -282,7 +294,9 @@
     "migration_guide": "Nhập Username + Pass TikTok. Nếu đòi OTP thì mở webmail riêng (primehubcloud/megacloudx/trustlark) đọc mã hoặc nạp aweme_user.xml qua root.",
     "pros": "Có sẵn Cookie/Token, webmail riêng nhận mã tức thì",
     "cons": "Tên miền webmail bên thứ 3 có thể die sau vài tháng",
-    "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts"
+    "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts",
+    "source_ig_url": "https://www.instagram.com/cinematicedits/",
+    "source_ig_name": "Cinematic Edits & Movie Clips"
   },
   {
     "stt": 3,
@@ -328,7 +342,9 @@
     "migration_guide": "Nhập Username + Pass TikTok. Nếu đòi OTP thì mở webmail riêng (primehubcloud/megacloudx/trustlark) đọc mã hoặc nạp aweme_user.xml qua root.",
     "pros": "Có sẵn Cookie/Token, webmail riêng nhận mã tức thì",
     "cons": "Tên miền webmail bên thứ 3 có thể die sau vài tháng",
-    "backup_channel_url": "https://www.youtube.com/@hopkhoahocc/shorts"
+    "backup_channel_url": "https://www.youtube.com/@hopkhoahocc/shorts",
+    "source_ig_url": "https://www.instagram.com/sciencechannel/",
+    "source_ig_name": "Science Channel Exploration"
   },
   {
     "stt": 5,
@@ -374,7 +390,9 @@
     "migration_guide": "Nhập Username + Pass TikTok. Nếu đòi OTP thì mở webmail riêng (primehubcloud/megacloudx/trustlark) đọc mã hoặc nạp aweme_user.xml qua root.",
     "pros": "Có sẵn Cookie/Token, webmail riêng nhận mã tức thì",
     "cons": "Tên miền webmail bên thứ 3 có thể die sau vài tháng",
-    "backup_channel_url": "https://www.youtube.com/@hopkhoahocc/shorts"
+    "backup_channel_url": "https://www.youtube.com/@hopkhoahocc/shorts",
+    "source_ig_url": "https://www.instagram.com/sciencechannel/",
+    "source_ig_name": "Science Channel Exploration"
   },
   {
     "serial": "ce0328219b0be8f50d",
@@ -415,7 +433,9 @@
     "last_checked_at": "2026-11-20 01:17:11",
     "genfarmer_window": "12",
     "device_model": "Samsung Galaxy S21 Ultra 5G (SM-G998B)",
-    "backup_channel_url": "https://www.youtube.com/@7ngayroichuadoi/shorts"
+    "backup_channel_url": "https://www.youtube.com/@7ngayroichuadoi/shorts",
+    "source_ig_url": "https://www.instagram.com/buzzfeedtasty/",
+    "source_ig_name": "BuzzFeed Tasty Cooking"
   },
   {
     "serial": "ce04171425efd0f10d",
@@ -450,7 +470,9 @@
     "migration_guide": "Thêm tài khoản Google vào Cài đặt Android -> Mở TikTok bấm Continue with Google. Cần lưu 10 Backup Code 8 số.",
     "pros": "Trust cao nhất, ít bị bóp tương tác, 1 chạm",
     "cons": "Phải login Google vào Android trước, cẩn thận 2FA",
-    "backup_channel_url": "https://www.youtube.com/@BinViMạch/shorts"
+    "backup_channel_url": "https://www.youtube.com/@BinViMạch/shorts",
+    "source_ig_url": "https://www.instagram.com/techinsider/",
+    "source_ig_name": "Tech Insider & Gadgets"
   },
   {
     "serial": "ce0417146b840c3104",
@@ -487,7 +509,9 @@
     "migration_guide": "Nhập Username TikTok trước (tránh lỗi email) -> Chọn Use password -> Nếu đòi OTP thì chạy tool đọc Hotmail Webmail.",
     "pros": "Sống lâu, đổi pass/mail linh hoạt, khôi phục được",
     "cons": "MS tắt IMAP cần đọc qua Playwright, cảnh báo Passkey",
-    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts"
+    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts",
+    "source_ig_url": "https://www.instagram.com/lofigirl/",
+    "source_ig_name": "Lofi Girl Relaxing Beats"
   },
   {
     "stt": 6,
@@ -529,7 +553,9 @@
       "nickname": "Hoà Slayy",
       "email": "saymanbjelland743@hotmail.com"
     },
-    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts"
+    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts",
+    "source_ig_url": "https://www.instagram.com/pubity/",
+    "source_ig_name": "Pubity Viral Reels"
   },
   {
     "serial": "ce0517150b75dcb80c",
@@ -571,7 +597,9 @@
     "migration_guide": "Nhập Username TikTok trước (tránh lỗi email) -> Chọn Use password -> Nếu đòi OTP thì chạy tool đọc Hotmail Webmail.",
     "pros": "Sống lâu, đổi pass/mail linh hoạt, khôi phục được",
     "cons": "MS tắt IMAP cần đọc qua Playwright, cảnh báo Passkey",
-    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts"
+    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts",
+    "source_ig_url": "https://www.instagram.com/mindset.therapy/",
+    "source_ig_name": "Mindset Therapy Daily"
   },
   {
     "serial": "ce0718274d93800c01",
@@ -614,7 +642,9 @@
     "migration_guide": "Nhập Username TikTok trước (tránh lỗi email) -> Chọn Use password -> Nếu đòi OTP thì chạy tool đọc Hotmail Webmail.",
     "pros": "Sống lâu, đổi pass/mail linh hoạt, khôi phục được",
     "cons": "MS tắt IMAP cần đọc qua Playwright, cảnh báo Passkey",
-    "backup_channel_url": "https://www.youtube.com/@Mindovashorts/shorts"
+    "backup_channel_url": "https://www.youtube.com/@Mindovashorts/shorts",
+    "source_ig_url": "https://www.instagram.com/433/",
+    "source_ig_name": "433 Football Skills"
   },
   {
     "stt": 7,
@@ -646,7 +676,9 @@
     "pros": "Sống lâu, đổi pass/mail linh hoạt, khôi phục được",
     "cons": "MS tắt IMAP cần đọc qua Playwright, cảnh báo Passkey",
     "source_channel_url": "https://www.youtube.com/@LONGOTV-297/shorts",
-    "backup_channel_url": "https://www.youtube.com/@hopkhoahocc/shorts"
+    "backup_channel_url": "https://www.youtube.com/@hopkhoahocc/shorts",
+    "source_ig_url": "https://www.instagram.com/sciencechannel/",
+    "source_ig_name": "Science Channel Exploration"
   },
   {
     "serial": "ce11171b2823ef0a04",
@@ -686,7 +718,9 @@
     "migration_guide": "Nhập Username TikTok trước (tránh lỗi email) -> Chọn Use password -> Nếu đòi OTP thì chạy tool đọc Hotmail Webmail.",
     "pros": "Sống lâu, đổi pass/mail linh hoạt, khôi phục được",
     "cons": "MS tắt IMAP cần đọc qua Playwright, cảnh báo Passkey",
-    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts"
+    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts",
+    "source_ig_url": "https://www.instagram.com/pubity/",
+    "source_ig_name": "Pubity Viral Reels"
   },
   {
     "serial": "ce0328219b0be8f50d",
@@ -718,7 +752,9 @@
     "source_channel_url": "https://www.youtube.com/@Neo7HD/shorts",
     "backup_channel_url": "https://www.youtube.com/@7ngayroichuadoi/shorts",
     "last_source_url": "https://www.youtube.com/shorts/ke8M_oHIxKM",
-    "last_video_title": "Cú sút rocket không thể cản phá của Đình Bắc: Bản lĩnh và khoảnh khắc bùng nổ của sao trẻ bóng đá Việt Nam! 🚀⚽🇻🇳"
+    "last_video_title": "Cú sút rocket không thể cản phá của Đình Bắc: Bản lĩnh và khoảnh khắc bùng nổ của sao trẻ bóng đá Việt Nam! 🚀⚽🇻🇳",
+    "source_ig_url": "https://www.instagram.com/buzzfeedtasty/",
+    "source_ig_name": "BuzzFeed Tasty Cooking"
   },
   {
     "box_name": "Chưa gán máy",
@@ -747,7 +783,9 @@
     "notes": "Gmail dính xác minh SĐT đuôi 90. Mai bổ sung số điện thoại để lấy mã xác minh đăng nhập.",
     "note": "Chờ SĐT đuôi 90 (Mai tính)",
     "last_checked_at": "2026-11-20 01:32:21",
-    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts"
+    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts",
+    "source_ig_url": "https://www.instagram.com/pubity/",
+    "source_ig_name": "Pubity Viral Reels"
   },
   {
     "box_name": "May_14 (SM-G998B)",
@@ -777,7 +815,9 @@
     "notes": "Đã nhập pass đúng trên May_14 (ce0517150b75dcb80c). Google gửi 2FA về iPhone XS / XS Max, cần mở app Gmail bấm Yes và chọn số 24 để hoàn tất đăng nhập.",
     "note": "Cần duyệt 2FA trên iPhone (Mã 24)",
     "last_checked_at": "2026-11-20 01:41:00",
-    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts"
+    "backup_channel_url": "https://www.youtube.com/@zim_video/shorts",
+    "source_ig_url": "https://www.instagram.com/pubity/",
+    "source_ig_name": "Pubity Viral Reels"
   },
   {
     "box_name": "May_05 (SM-G998B)",
@@ -808,7 +848,9 @@
     "source_channel_url": "https://www.youtube.com/@Neo7HD/shorts",
     "backup_channel_url": "https://www.youtube.com/@7ngayroichuadoi/shorts",
     "last_source_url": "https://www.youtube.com/shorts/c7gn-n0Bges",
-    "last_video_title": "Gợi ý 8 món ngon siêu hấp dẫn, dễ làm từ trứng cho bữa cơm gia đình thêm đậm đà ấm cúng! 🍳🍲"
+    "last_video_title": "Gợi ý 8 món ngon siêu hấp dẫn, dễ làm từ trứng cho bữa cơm gia đình thêm đậm đà ấm cúng! 🍳🍲",
+    "source_ig_url": "https://www.instagram.com/buzzfeedtasty/",
+    "source_ig_name": "BuzzFeed Tasty Cooking"
   },
   {
     "box_name": "May_07 (SM-G998B)",
@@ -839,7 +881,9 @@
     "source_channel_url": "https://www.youtube.com/@dongphim.11/shorts",
     "backup_channel_url": "https://www.youtube.com/@SpecterAEP/shorts",
     "last_source_url": "https://www.youtube.com/shorts/xotLM4pV734",
-    "last_video_title": "Tại sao Tào Tháo nhìn thấu dã tâm của Tư Mã Ý nhưng cả đời vẫn không dám ra tay trừ khử? ⚔️📜"
+    "last_video_title": "Tại sao Tào Tháo nhìn thấu dã tâm của Tư Mã Ý nhưng cả đời vẫn không dám ra tay trừ khử? ⚔️📜",
+    "source_ig_url": "https://www.instagram.com/cinematicedits/",
+    "source_ig_name": "Cinematic Edits & Movie Clips"
   },
   {
     "box_name": "May_03 (SM-G998B)",
@@ -870,7 +914,9 @@
     "source_channel_url": "https://www.youtube.com/@DenisShmalts/shorts",
     "backup_channel_url": "https://www.youtube.com/@LONGOTV-297/shorts",
     "last_source_url": "https://www.youtube.com/shorts/h8wxV9MbbRI",
-    "last_video_title": "Mô phỏng 3D: Cấu trúc kỹ thuật kỳ vĩ bên trong Tòa Tháp Đôi Twin Towers mà ít ai từng thấy! 🏙️📐"
+    "last_video_title": "Mô phỏng 3D: Cấu trúc kỹ thuật kỳ vĩ bên trong Tòa Tháp Đôi Twin Towers mà ít ai từng thấy! 🏙️📐",
+    "source_ig_url": "https://www.instagram.com/physicsfun/",
+    "source_ig_name": "Physics Fun & 3D Simulations"
   },
   {
     "box_name": "May_06 (SM-G998B)",
@@ -901,7 +947,9 @@
     "source_channel_url": "https://www.youtube.com/@onlypassionmusic1/shorts",
     "backup_channel_url": "https://www.youtube.com/@Mindovashorts/shorts",
     "last_source_url": "https://www.youtube.com/shorts/mmEwF7AOSAk",
-    "last_video_title": "Nghe kể là năm 90 em dạo cùng anh ta... Những giai điệu mộc mạc đưa ta về với những ngày bình yên nhất 🎶📻☕"
+    "last_video_title": "Nghe kể là năm 90 em dạo cùng anh ta... Những giai điệu mộc mạc đưa ta về với những ngày bình yên nhất 🎶📻☕",
+    "source_ig_url": "https://www.instagram.com/lofigirl/",
+    "source_ig_name": "Lofi Girl Relaxing Beats"
   },
   {
     "box_name": "May_03 (SM-G998B)",
@@ -932,7 +980,9 @@
     "source_channel_url": "https://www.youtube.com/@HảiX4/shorts",
     "backup_channel_url": "https://www.youtube.com/@7ngayroichuadoi/shorts",
     "last_source_url": "https://www.youtube.com/shorts/nKcpvURTjv4",
-    "last_video_title": "Gợi ý outfit dạo phố đơn giản mà cực slay: Tự tin biến hóa phong cách mỗi ngày cùng Hoà! ✨👗💖"
+    "last_video_title": "Gợi ý outfit dạo phố đơn giản mà cực slay: Tự tin biến hóa phong cách mỗi ngày cùng Hoà! ✨👗💖",
+    "source_ig_url": "https://www.instagram.com/pubity/",
+    "source_ig_name": "Pubity Viral Life"
   },
   {
     "box_name": "May_05 (SM-G998B)",
@@ -963,7 +1013,9 @@
     "source_channel_url": "https://www.youtube.com/@PhapSu78/shorts",
     "backup_channel_url": "https://www.youtube.com/@BinViMạch/shorts",
     "last_source_url": "https://www.youtube.com/shorts/Fe9htwLEq6Q",
-    "last_video_title": "So sánh công nghệ Wakanda vs Giáp Iron Man: Đâu mới là đỉnh cao công nghệ vũ trụ Marvel? 🤖⚡"
+    "last_video_title": "So sánh công nghệ Wakanda vs Giáp Iron Man: Đâu mới là đỉnh cao công nghệ vũ trụ Marvel? 🤖⚡",
+    "source_ig_url": "https://www.instagram.com/techinsider/",
+    "source_ig_name": "Tech Insider & Gadgets"
   },
   {
     "box_name": "May_06 (SM-G998B)",
@@ -994,7 +1046,9 @@
     "source_channel_url": "https://www.youtube.com/@hopkhoahocc/shorts",
     "backup_channel_url": "https://www.youtube.com/@LONGOTV-297/shorts",
     "last_source_url": "https://www.youtube.com/shorts/nUbUuVMhNxc",
-    "last_video_title": "Trúng số độc đắc 1000 tỷ, lòng tham trỗi dậy khiến gã đàn ông lật mặt phản bội cả người bạn thân nhất đời mình! 💰😱"
+    "last_video_title": "Trúng số độc đắc 1000 tỷ, lòng tham trỗi dậy khiến gã đàn ông lật mặt phản bội cả người bạn thân nhất đời mình! 💰😱",
+    "source_ig_url": "https://www.instagram.com/pubity/",
+    "source_ig_name": "Pubity Viral Reels"
   },
   {
     "box_name": "May_11 (SM-G998B)",
@@ -1025,7 +1079,9 @@
     "source_channel_url": "https://www.youtube.com/@BinViMạch/shorts",
     "backup_channel_url": "https://www.youtube.com/@PhapSu78/shorts",
     "last_source_url": "https://www.youtube.com/shorts/MdKDjdTAJkI",
-    "last_video_title": "Đồng hồ ống phát sáng phong cách Cyberpunk cực đỉnh: Món đồ công nghệ decor bàn làm việc khiến ai nhìn cũng mê mẩn! ⚡🕰️💡"
+    "last_video_title": "Đồng hồ ống phát sáng phong cách Cyberpunk cực đỉnh: Món đồ công nghệ decor bàn làm việc khiến ai nhìn cũng mê mẩn! ⚡🕰️💡",
+    "source_ig_url": "https://www.instagram.com/gadgetflow/",
+    "source_ig_name": "Gadget Flow Tech"
   },
   {
     "box_name": "May_12 (SM-G998B)",
@@ -1056,7 +1112,9 @@
     "source_channel_url": "https://www.youtube.com/@zim_video/shorts",
     "backup_channel_url": "https://www.youtube.com/@350.Oficial/shorts",
     "last_source_url": "https://www.youtube.com/shorts/6NORH5XlOUQ",
-    "last_video_title": "Khi Cristiano Ronaldo biến những điều không thể thành có thể: Bản lĩnh và đẳng cấp của một huyền thoại vĩ đại! 🐐⚽🔥"
+    "last_video_title": "Khi Cristiano Ronaldo biến những điều không thể thành có thể: Bản lĩnh và đẳng cấp của một huyền thoại vĩ đại! 🐐⚽🔥",
+    "source_ig_url": "https://www.instagram.com/physicsfun/",
+    "source_ig_name": "Physics Fun & 3D Simulations"
   },
   {
     "box_name": "May_15 (SM-G998B)",
@@ -1087,6 +1145,8 @@
     "source_channel_url": "https://www.youtube.com/@Xendioshorts/shorts",
     "backup_channel_url": "https://www.youtube.com/@Mindovashorts/shorts",
     "last_source_url": "https://www.youtube.com/shorts/zGHVZXqg1oQ",
-    "last_video_title": "400 IQ Trivela Passes 🤯🔥 Siêu phẩm trivela đỉnh cao bóng đá thế giới"
+    "last_video_title": "400 IQ Trivela Passes 🤯🔥 Siêu phẩm trivela đỉnh cao bóng đá thế giới",
+    "source_ig_url": "https://www.instagram.com/433/",
+    "source_ig_name": "433 Football Skills"
   }
 ]

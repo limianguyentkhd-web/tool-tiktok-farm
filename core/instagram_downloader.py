@@ -386,6 +386,78 @@ class InstagramDownloader:
             "url": url
         }
 
+    def fetch_channel_reels(self, channel_input: str, max_count: int = 10) -> List[str]:
+        """
+        Quét và trích xuất danh sách link Reels / Videos mới nhất từ một Kênh hoặc Profile Instagram.
+        Hỗ trợ định dạng:
+        - https://www.instagram.com/username/
+        - https://www.instagram.com/username/reels/
+        - @username hoặc username
+        """
+        clean_input = channel_input.strip()
+        if not clean_input.startswith("http"):
+            username = clean_input.lstrip("@").strip("/")
+            target_url = f"https://www.instagram.com/{username}/"
+        else:
+            target_url = clean_input
+
+        self.log_callback("CHANNEL", f"🔎 Đang quét danh sách Reels từ Kênh Instagram: {target_url}")
+        reel_links = []
+        try:
+            from playwright.sync_api import sync_playwright
+            with sync_playwright() as p:
+                browser = p.chromium.launch(
+                    headless=True,
+                    args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
+                )
+                context = browser.new_context(
+                    user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+                )
+                if os.path.exists(COOKIE_JSON):
+                    try:
+                        with open(COOKIE_JSON, "r", encoding="utf-8") as f:
+                            context.add_cookies(json.load(f))
+                    except Exception:
+                        pass
+
+                page = context.new_page()
+                page.goto(target_url, timeout=30000, wait_until="networkidle")
+                time.sleep(2)
+
+                # Thu thập tất cả thẻ link a có /reel/ hoặc /p/
+                links = page.locator('a').evaluate_all('elements => elements.map(e => e.href)')
+                candidates = [l for l in links if "/reel/" in l or "/p/" in l]
+                
+                # Loại bỏ trùng lặp và giữ nguyên thứ tự xuất hiện mới nhất
+                unique_urls = list(dict.fromkeys(candidates))
+                reel_links = unique_urls[:max_count]
+                browser.close()
+
+            self.log_callback("CHANNEL", f"✅ Đã tìm thấy {len(reel_links)} video Reels từ kênh!")
+            return reel_links
+        except Exception as e:
+            self.log_callback("ERROR", f"Lỗi quét Kênh Instagram: {e}")
+            return []
+
+    def download_channel_batch(self, channel_input: str, max_videos: int = 3, auto_reup: bool = True) -> List[Dict]:
+        """Tải hàng loạt Reels từ một Kênh Instagram và tự động lách bản quyền đa hình."""
+        reels = self.fetch_channel_reels(channel_input, max_count=max_videos)
+        if not reels:
+            self.log_callback("CHANNEL", "[-] Không tìm thấy reels nào từ kênh này hoặc kênh để chế độ riêng tư.")
+            return []
+
+        results = []
+        self.log_callback("CHANNEL", f"🚀 Bắt đầu tải {len(reels)} video Reels từ kênh...")
+        for i, url in enumerate(reels, 1):
+            self.log_callback("CHANNEL", f"--- Đang tải Reel {i}/{len(reels)}: {url} ---")
+            res = self.download_url(url, auto_reup=auto_reup)
+            if res and res.get("success"):
+                results.append(res)
+            time.sleep(2)
+
+        self.log_callback("CHANNEL", f"🎉 Hoàn thành tải {len(results)}/{len(reels)} video từ kênh Instagram!")
+        return results
+
 
 def main():
     if hasattr(sys.stdout, "reconfigure"):
@@ -396,9 +468,10 @@ def main():
     print("=" * 60)
     print("📸 CÔNG CỤ TẢI VIDEO & REELS INSTAGRAM CHUYÊN NGHIỆP")
     print("=" * 60)
-    print(" [1] Tải 1 link Instagram Reel / Video / Post")
-    print(" [2] Đăng nhập Instagram lưu Cookie tự động (Mở trình duyệt)")
-    print(" [3] Dán chuỗi Cookie từ Chrome/Edge")
+    print(" [1] Tải 1 link Instagram Reel / Video cụ thể")
+    print(" [2] Tải hàng loạt Reels từ Kênh Instagram (Profile URL)")
+    print(" [3] Đăng nhập Instagram lưu Cookie tự động (Mở trình duyệt)")
+    print(" [4] Dán chuỗi Cookie từ Chrome/Edge")
     print(" [0] Thoát")
     print("=" * 60)
 
@@ -410,8 +483,15 @@ def main():
         reup = input("Tự động lách bản quyền đa hình (y/N)?: ").strip().lower() == "y"
         downloader.download_url(url, auto_reup=reup)
     elif choice == "2":
-        downloader.open_login_window()
+        ch_url = input("Dán link Kênh Instagram (hoặc @username): ").strip()
+        if not ch_url:
+            return
+        count = int(input("Số lượng Reels muốn tải (mặc định 3): ").strip() or "3")
+        reup = input("Tự động lách bản quyền đa hình (y/N)?: ").strip().lower() == "y"
+        downloader.download_channel_batch(ch_url, max_videos=count, auto_reup=reup)
     elif choice == "3":
+        downloader.open_login_window()
+    elif choice == "4":
         c_str = input("Dán chuỗi Cookie Instagram vào đây: ").strip()
         downloader.save_cookie_string(c_str)
 

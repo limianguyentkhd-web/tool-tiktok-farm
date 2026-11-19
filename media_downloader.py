@@ -161,10 +161,15 @@ def show_menu():
         elif choice == '4':
             from core.instagram_downloader import InstagramDownloader
             ig = InstagramDownloader()
-            url = input("Dán link Instagram Reel / Video cần tải: ").strip()
+            url = input("Dán link Instagram Reel HOẶC link Kênh Instagram (@username): ").strip()
             if url:
                 reup = input("Tự động áp dụng Lách bản quyền Đa hình để reup TikTok (y/N)?: ").strip().lower() == 'y'
-                ig.download_url(url, auto_reup=reup)
+                if "/reel/" in url or "/p/" in url:
+                    ig.download_url(url, auto_reup=reup)
+                else:
+                    count_str = input("Nhận diện là Kênh Instagram! Nhập số lượng Reels muốn tải (Mặc định 3): ").strip()
+                    count = int(count_str) if count_str.isdigit() else 3
+                    ig.download_channel_batch(url, max_videos=count, auto_reup=reup)
         elif choice == '0':
             break
         else:
