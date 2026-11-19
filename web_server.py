@@ -1,3 +1,4 @@
+import shutil
 # -*- coding: utf-8 -*-
 """
 Máy Chủ Giao Diện Web (Web Dashboard Server) cho TikTok Farm Studio
@@ -9,6 +10,13 @@ import sys
 import json
 import threading
 import time
+
+if sys.platform == 'win32':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+        sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
 from flask import Flask, render_template, request, jsonify, send_from_directory
 
 # Đảm bảo đường dẫn gốc nằm trong sys.path
@@ -65,11 +73,18 @@ def get_devices():
                 "serial": acc.get("serial", "N/A"),
                 "box_name": acc.get("box_name", "Thiết Bị Farm"),
                 "username": acc.get("username", "Chưa gán"),
+                "nickname": acc.get("nickname", ""),
+                "proxy": acc.get("proxy", ""),
+                "login_email": acc.get("login_email", ""),
                 "topic": acc.get("topic") or acc.get("niche", "Chưa gán"),
                 "source_channel_url": acc.get("source_channel_url", ""),
                 "video_folder": acc.get("video_folder", "videos"),
                 "total_posts": acc.get("total_posts", acc.get("total_posted", 0)),
                 "battery": "100%",
+                "login_type": acc.get("login_type", "Chưa phân loại"),
+                "migration_guide": acc.get("migration_guide", ""),
+                "pros": acc.get("pros", ""),
+                "cons": acc.get("cons", ""),
                 "status": acc.get("status", "Sẵn sàng (Offline)")
             })
         return jsonify(result)
@@ -81,11 +96,18 @@ def get_devices():
             "serial": serial,
             "box_name": acc.get("box_name", dev["model"]),
             "username": acc.get("username", "Chưa gán"),
+            "nickname": acc.get("nickname", ""),
+            "proxy": acc.get("proxy", ""),
+            "login_email": acc.get("login_email", ""),
             "topic": acc.get("topic") or acc.get("niche", "Chưa gán"),
             "source_channel_url": acc.get("source_channel_url", ""),
             "video_folder": acc.get("video_folder", "videos"),
             "total_posts": acc.get("total_posts", acc.get("total_posted", 0)),
             "battery": dev["battery"],
+            "login_type": acc.get("login_type", "Chưa phân loại"),
+            "migration_guide": acc.get("migration_guide", ""),
+            "pros": acc.get("pros", ""),
+            "cons": acc.get("cons", ""),
             "status": acc.get("status", "Sẵn sàng (Online)")
         })
     return jsonify(result)
@@ -93,6 +115,133 @@ def get_devices():
 @app.route("/api/profiles", methods=["GET"])
 def get_profiles():
     return jsonify(account_mgr.accounts)
+
+@app.route("/api/migration_guide", methods=["GET"])
+def get_migration_guide():
+    """Cung cấp cẩm nang và ma trận phân loại ưu nhược điểm cho từng kiểu đăng nhập."""
+    guide = {
+        "summary": "Cẩm nang quy chuẩn phân loại và di chuyển cuốn chiếu dàn nick Phone Farm",
+        "methods": [
+            {
+                "type": "Hotmail / Outlook OTP",
+                "badge_color": "#89b4fa",
+                "icon": "📧",
+                "count": 6,
+                "examples": ["Hoà Slayy (@hoaslay.11)", "siu2 (@bernicegibbs1983)", "Trần Gia Hân (@wiattmjwf4z)", "Kim Trang (@kim.trang333)", "Bếp Nhà Chill (@bep.nha.chill)", "Trần Như Quỳnh (@trn.nh.qunh0819)"],
+                "pros": [
+                    "Độ bền cao, tài khoản gắn liền với email có thể đổi mật khẩu bất kỳ lúc nào.",
+                    "Khôi phục được tài khoản nếu vô tình bị văng hoặc đăng xuất.",
+                    "Sử dụng chung tool Playwright tự động đọc OTP hộp thư đến mà không cần can thiệp thủ công."
+                ],
+                "cons": [
+                    "Microsoft tắt Basic Auth (IMAP/POP3), bắt buộc phải có trình duyệt Webmail để đọc OTP.",
+                    "Có thể bị Microsoft yêu cầu xác thực email phụ (Recovery Email).",
+                    "Rủi ro dính Passkey phần cứng nếu người bán bật tính năng Passkey trước đó."
+                ],
+                "checklist": [
+                    "B1: Tại màn hình Login TikTok, nhập USERNAME (hoặc Email đầy đủ).",
+                    "B2: Bấm Continue -> Bấm 'Need help logging in?' -> Chọn 'Use password instead' nhập pass TikTok.",
+                    "B3: Nếu TikTok bắt xác minh email -> Chạy tool Playwright tự động đọc mã 6 số từ Hotmail (kiểm tra cả Inbox và Junk Email).",
+                    "B4: Tuyệt đối không bật Passkey bảo mật phần cứng."
+                ]
+            },
+            {
+                "type": "Google OAuth (Gmail)",
+                "badge_color": "#a6e3a1",
+                "icon": "🇬",
+                "count": 2,
+                "examples": ["anh kyanbh (@anh.kyanbh)", "anhkusy (@anhkusy)"],
+                "pros": [
+                    "Độ Trust (uy tín) cao nhất với thuật toán TikTok, cực kỳ hiếm khi bị checkpoint hay bóp tương tác.",
+                    "Đăng nhập 1 chạm siêu tốc qua nút 'Continue with Google' trên Android.",
+                    "Tương thích hoàn hảo với hệ sinh thái Google Play và dịch vụ Google."
+                ],
+                "cons": [
+                    "Phải đăng nhập tài khoản Gmail vào phần Cài đặt Android của điện thoại trước.",
+                    "Nếu Google kích hoạt bảo mật 2 bước (2FA) đòi xác nhận điện thoại cũ thì khó đăng nhập máy mới."
+                ],
+                "checklist": [
+                    "B1: Vào Cài đặt Android -> Tài khoản -> Thêm tài khoản Google.",
+                    "B2: Lưu sẵn 10 mã dự phòng Google (Backup Codes 8 số) vào kho lưu trữ để vượt 2FA khi đổi máy.",
+                    "B3: Mở TikTok -> Chọn 'Continue with Google' -> Chọn Gmail tương ứng là vào thẳng."
+                ]
+            },
+            {
+                "type": "Webmail Domain (Riêng)",
+                "badge_color": "#f9e2af",
+                "icon": "🌐",
+                "count": 6,
+                "examples": ["Xem Gì Hôm Nay", "Pháp Sư Công Nghệ", "Thế Giới Kỳ Thú", "Động Phim Hay", "Giải Mã 3D", "Khoa Học Huyền Bí"],
+                "pros": [
+                    "Có sẵn bộ Session Cookie + Token (tt_csrf_token) nạp trực tiếp qua file hệ thống.",
+                    "Nhận mã OTP qua link webmail riêng (primehubcloud, megacloudx, trustlark) tức thì, không bị chặn bot như Hotmail.",
+                    "Phù hợp nhất để chạy luồng API hoặc tự động hóa quy mô lớn."
+                ],
+                "cons": [
+                    "Tên miền webmail riêng của bên bán có thể bị hết hạn/chết sau vài tháng.",
+                    "Khó chuyển nhượng hoặc đổi sang email cá nhân nếu webmail bị mất quyền truy cập."
+                ],
+                "checklist": [
+                    "B1: Lưu trữ file parsed_new_clones.json chứa đầy đủ Cookie và Webmail Link.",
+                    "B2: Khi chuyển máy, ưu tiên đăng nhập bằng Username TikTok + Mật Khẩu TikTok.",
+                    "B3: Nếu cần di chuyển siêu tốc giữa các máy Root: Copy file aweme_user.xml qua adb su là máy nhận nick ngay lập tức không cần đăng nhập."
+                ]
+            },
+            {
+                "type": "Facebook OAuth",
+                "badge_color": "#cba6f7",
+                "icon": "🇫",
+                "count": 1,
+                "examples": ["Góc Hay Mỗi Ngày (@gochaymoingay12 - 1091 Follow, TikTok Shop)"],
+                "pros": [
+                    "Tài khoản cổ, độ trust cực cao, có sẵn tính năng TikTok Shop và phát Live Studio.",
+                    "Đăng nhập trực tiếp thông qua ứng dụng Facebook trên điện thoại."
+                ],
+                "cons": [
+                    "Phụ thuộc 100% vào tài khoản Facebook liên kết (nếu FB dính checkpoint 956 thì TikTok có thể bị ảnh hưởng).",
+                    "Cần duy trì app Facebook trên máy."
+                ],
+                "checklist": [
+                    "B1: Cài đặt và đăng nhập app Facebook trên máy mới.",
+                    "B2: Mở TikTok -> Chọn 'Continue with Facebook'.",
+                    "B3: Khuyên dùng: Vào Cài đặt bảo mật TikTok liên kết thêm 1 Email phụ độc lập để làm đường cứu hộ."
+                ]
+            },
+            {
+                "type": "Direct Password (ID/Pass Thuần)",
+                "badge_color": "#fab387",
+                "icon": "🔑",
+                "count": 1,
+                "examples": ["_ngminh (@nguyennminhh256 - Máy mẫu)"],
+                "pros": [
+                    "Đơn giản nhất, chỉ cần ID + Mật khẩu, không phụ thuộc dịch vụ mail nào."
+                ],
+                "cons": [
+                    "Nếu chuyển máy mới đột ngột với IP khác, TikTok có thể nghi ngờ thiết bị lạ (New Device Checkpoint)."
+                ],
+                "checklist": [
+                    "B1: Đảm bảo máy mới đã kết nối Proxy cùng dải mạng Việt Nam.",
+                    "B2: Nhập Username -> Nhập Mật khẩu.",
+                    "B3: Lướt dạo (Warmup) 5-10 phút trước khi bắt đầu đăng video."
+                ]
+            },
+            {
+                "type": "Passkey Phần Cứng (CẢNH BÁO LỖI)",
+                "badge_color": "#f38ba8",
+                "icon": "🚫",
+                "count": 1,
+                "examples": ["Nick số 6 (tavarisledon04011979gmt) - ĐÃ BÔI ĐỎ"],
+                "pros": ["Không có ưu điểm cho dàn farm."],
+                "cons": ["Bị khóa chặt vào chip bảo mật phần cứng của thiết bị trước đó, sang máy mới KHÔNG THỂ VƯỢT QUA."],
+                "checklist": [
+                    "Quy tắc cuốn chiếu: Khi phát hiện màn hình 'Passkey', lập tức bỏ qua, không mất thời gian thử lại.",
+                    "Bôi đỏ trên Excel và gom danh sách gửi nhà cung cấp để yêu cầu bảo hành hoặc đổi nick mới."
+                ]
+            }
+        ]
+    }
+    return jsonify(guide)
+
 
 @app.route("/api/profiles/save", methods=["POST"])
 def save_profile():
@@ -323,7 +472,7 @@ def reject_video(video_id):
 
 @app.route("/api/videos/process_manual", methods=["POST"])
 def trigger_manual_process():
-    """Kích hoạt tiến trình render Việt Hóa & Lách Bản Quyền từ Web Dashboard."""
+    """Kích hoạt tiến trình render Việt Hóa & Lách Bản Quyền Siêu Tốc (NVIDIA GPU)."""
     data = request.json or {}
     url = data.get("url", "").strip()
     script = data.get("script", "").strip()
@@ -331,44 +480,83 @@ def trigger_manual_process():
     has_text = bool(data.get("has_text_overlay", False))
 
     def run_bg():
+        import shutil, subprocess
         try:
-            from auto_reup_processor import AutoReupProcessor
-            proc = AutoReupProcessor()
-            video_input = None
-            if url:
-                add_log("REUP", f"Đang tải video nguồn từ link: {url}...")
-                video_input = proc.download_url(url)
-            else:
-                raw_dir = os.path.join(BASE_DIR, "raw_videos")
-                raw_files = [
-                    os.path.join(raw_dir, f)
-                    for f in os.listdir(raw_dir)
-                    if f.lower().endswith((".mp4", ".mov", ".mkv"))
-                ]
-                if raw_files:
-                    video_input = raw_files[0]
+            # 1. Nếu là link Douyin hoặc xử lý siêu tốc:
+            if "douyin.com" in url or not url:
+                from core.douyin_fast_engine import DouyinFastEngine
+                engine = DouyinFastEngine()
+                add_log("DOUYIN", "⚡ Bắt đầu tiến trình Vietsub Douyin Siêu Tốc (NVIDIA GPU)...")
+                
+                vid_id = None
+                if "vid=" in url:
+                    vid_id = url.split("vid=")[-1].split("&")[0]
+                elif "/video/" in url:
+                    vid_id = url.split("/video/")[-1].split("?")[0].split("/")[0]
 
-            if not video_input or not os.path.isfile(video_input):
-                add_log("REUP", "[-] Không tìm thấy video nguồn để xử lý.")
+                add_log("DOUYIN", f"🔍 Đang bóc tách video ID: {vid_id or 'Mới nhất từ Chrome'}...")
+                info = engine.get_video_from_chrome_cache(vid_id)
+                video_input = None
+                if info and info.get("play_url"):
+                    add_log("DOUYIN", f"🎬 Kênh: {info.get('author')} | Tiêu đề: {info.get('desc')[:40]}...")
+                    video_input = engine.download_clean_stream(info["play_url"], info["aweme_id"])
+
+                if not video_input or not os.path.exists(video_input):
+                    # Fallback raw videos
+                    raw_dir = os.path.join(BASE_DIR, "raw_videos")
+                    for root, dirs, files in os.walk(raw_dir):
+                        for f in files:
+                            if f.endswith(".mp4"):
+                                video_input = os.path.join(root, f)
+                                break
+                        if video_input:
+                            break
+
+                sub_text = script if script else "Bánh này trẻ con thành phố thích lắm đấy!"
+                add_log("DOUYIN", f"🎙️ Đang tạo giọng đọc AI: '{sub_text}'...")
+                tts_file = engine.generate_tts(sub_text, voice)
+
+                add_log("DOUYIN", "⚡ Đang kích hoạt GPU NVIDIA NVENC render mờ chữ Trung & đè Sub Việt...")
+                out_vid = engine.render_fast(video_input, tts_file, sub_text, duration=15.0)
+
+                # Copy ra Downloads
+                dl_dir = os.path.join(os.path.expanduser("~"), "Downloads")
+                dst = os.path.join(dl_dir, os.path.basename(out_vid))
+                shutil.copy2(out_vid, dst)
+                add_log("DOUYIN", f"✅ Đã lưu ra Downloads: {os.path.basename(dst)}")
+
+                # Tự động đẩy vào Máy 01 hoặc Máy 02
+                for target_serial in ["9889db393438353953", "988a17344c564b5657"]:
+                    add_log("DOUYIN", f"📱 Đang chuyển video sang điện thoại ({target_serial})...")
+                    subprocess.run(["adb", "-s", target_serial, "push", out_vid, f"/sdcard/DCIM/Camera/{os.path.basename(out_vid)}"], capture_output=True)
+                    subprocess.run(["adb", "-s", target_serial, "shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE", "-d", f"file:///sdcard/DCIM/Camera/{os.path.basename(out_vid)}"], capture_output=True)
+                
+                add_log("DOUYIN", "🎉 THÀNH CÔNG! Video đã sẵn sàng trên dàn máy!")
                 return
 
-            add_log("REUP", f"🚀 Đang render video: {os.path.basename(video_input)} với giọng {voice}...")
-            res = proc.process_video(
-                input_path=video_input,
-                script_text=script if script else None,
-                voice=voice,
-                has_text_overlay=has_text,
-                hflip=(not has_text),
-                pattern_interrupt=True,
-                send_webhook=True
-            )
-            if res:
-                add_log("REUP", f"🎉 Đã hoàn tất render! Video thành phẩm: {os.path.basename(res)}")
+            # 2. Xử lý video thông thường (Reup YouTube / TikTok khác)
+            from auto_reup_processor import AutoReupProcessor
+            proc = AutoReupProcessor()
+            add_log("REUP", f"Đang tải video nguồn từ link: {url}...")
+            video_input = proc.download_url(url)
+            if video_input and os.path.isfile(video_input):
+                add_log("REUP", f"🚀 Đang render video: {os.path.basename(video_input)} với giọng {voice}...")
+                res = proc.process_video(
+                    input_path=video_input,
+                    script_text=script if script else None,
+                    voice=voice,
+                    has_text_overlay=has_text,
+                    hflip=(not has_text),
+                    pattern_interrupt=True,
+                    send_webhook=True
+                )
+                if res:
+                    add_log("REUP", f"🎉 Đã hoàn tất render: {os.path.basename(res)}")
         except Exception as ex:
-            add_log("ERROR", f"Lỗi khi render video từ Web Dashboard: {ex}")
+            add_log("ERROR", f"Lỗi khi render video: {ex}")
 
     threading.Thread(target=run_bg, daemon=True).start()
-    return jsonify({"status": "ok", "message": "Đã tiếp nhận yêu cầu và bắt đầu xử lý ngầm."})
+    return jsonify({"status": "ok", "message": "Đã tiếp nhận yêu cầu và bắt đầu xử lý siêu tốc!"})
 
 if __name__ == "__main__":
     add_log("SYS", "TikTok Farm Studio Web Server đã khởi động tại cổng 5000.")

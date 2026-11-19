@@ -103,6 +103,9 @@
         <button onclick="switchTab('profiles')" id="tabBtn_profiles" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
           👤 Kênh Nguồn & Nick TikTok
         </button>
+        <button onclick="switchTab('migration')" id="tabBtn_migration" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
+          🔄 Cẩm Nang & Di Chuyển Cuốn Chiếu
+        </button>
         <button onclick="switchTab('video')" id="tabBtn_video" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
           🎬 Xử Lý Video & Lách Bản Quyền
         </button>
@@ -149,6 +152,8 @@
                 <th class="p-3.5">Serial Thiết Bị</th>
                 <th class="p-3.5">Tên Box Farm</th>
                 <th class="p-3.5">Nick TikTok</th>
+                <th class="p-3.5">Kiểu Đăng Nhập</th>
+                <th class="p-3.5">Proxy</th>
                 <th class="p-3.5">Chủ Đề (Niche)</th>
                 <th class="p-3.5">Kênh Nguồn Đã Gán</th>
                 <th class="p-3.5 text-center">Đã Đăng</th>
@@ -343,6 +348,199 @@
       </div>
     </section>
 
+    <!-- TAB 5: Cẩm Nang & Di Chuyển Cuốn Chiếu -->
+    <section id="tab_migration" class="tab-content hidden space-y-5">
+      <!-- Header Banner -->
+      <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl p-5 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-lg text-[#89b4fa] flex items-center gap-2">
+            <span>🔄</span> Cẩm Nang Phân Loại & Di Chuyển Cuốn Chiếu Phone Farm
+          </h3>
+          <p class="text-xs text-[#a6adc8] mt-1">
+            Đầy đủ ưu - nhược điểm của 5 kiểu đăng nhập hiện có trong hệ thống, quy tắc cuốn chiếu từng máy giúp di chuyển nick mượt mà, không văng phiên, không mất kênh.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="bg-[#a6e3a1]/15 text-[#a6e3a1] border border-[#a6e3a1]/30 px-3 py-1.5 rounded-lg font-semibold">
+            16/16 Máy Đã Kích Hoạt Nick
+          </span>
+          <span class="bg-[#89b4fa]/15 text-[#89b4fa] border border-[#89b4fa]/30 px-3 py-1.5 rounded-lg font-semibold">
+            5 Kiểu Đăng Nhập
+          </span>
+        </div>
+      </div>
+
+      <!-- 6 Strategy Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Card 1: Hotmail OTP -->
+        <div class="bg-[#1e1e2e] border border-[#89b4fa]/40 rounded-xl p-4 shadow-md flex flex-col justify-between space-y-3 hover:border-[#89b4fa] transition">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-[#89b4fa]/15 text-[#89b4fa] border border-[#89b4fa]/30 flex items-center gap-1.5">
+                📧 Hotmail / Outlook OTP
+              </span>
+              <span class="text-xs font-bold text-[#cdd6f4]">6 Máy</span>
+            </div>
+            <p class="text-[11px] text-[#a6adc8] italic mb-2">Hoà Slayy, siu2, Trần Gia Hân, Kim Trang, Bếp Nhà Chill, Trần Như Quỳnh</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="text-[#a6e3a1]"><span class="font-bold">🟢 Ưu điểm:</span> Sống lâu, bền vững, khôi phục được pass qua mail. Đọc OTP tự động qua Webmail Playwright.</div>
+              <div class="text-[#f38ba8]"><span class="font-bold">🔴 Nhược điểm:</span> Microsoft đã tắt IMAP/POP3. Thư có thể rơi vào mục Junk Email. Có thể hỏi mail phụ.</div>
+            </div>
+          </div>
+          <div class="bg-[#181825] p-2.5 rounded-lg border border-[#313244] text-[11px] space-y-1">
+            <div class="font-bold text-[#89b4fa]">🛠️ Checklist Di Chuyển Cuốn Chiếu:</div>
+            <div>1. Nhập USERNAME (hoặc Email đầy đủ) trên máy mới.</div>
+            <div>2. Bấm 'Need help logging in?' -> 'Use password instead' nhập pass TikTok.</div>
+            <div>3. Nếu hỏi OTP email -> Chạy Playwright đọc Hotmail tự động (soát cả Junk).</div>
+          </div>
+        </div>
+
+        <!-- Card 2: Google OAuth -->
+        <div class="bg-[#1e1e2e] border border-[#a6e3a1]/40 rounded-xl p-4 shadow-md flex flex-col justify-between space-y-3 hover:border-[#a6e3a1] transition">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-[#a6e3a1]/15 text-[#a6e3a1] border border-[#a6e3a1]/30 flex items-center gap-1.5">
+                🇬 Google OAuth (Gmail)
+              </span>
+              <span class="text-xs font-bold text-[#cdd6f4]">2 Máy</span>
+            </div>
+            <p class="text-[11px] text-[#a6adc8] italic mb-2">anh kyanbh (@anh.kyanbh), anhkusy (@anhkusy)</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="text-[#a6e3a1]"><span class="font-bold">🟢 Ưu điểm:</span> Độ Trust cao nhất hệ thống, thuật toán ưu ái ít bị bóp view. Bấm 1 chạm 'Continue with Google'.</div>
+              <div class="text-[#f38ba8]"><span class="font-bold">🔴 Nhược điểm:</span> Phải thêm tài khoản Google vào Cài đặt Android trước. Rủi ro dính 2FA xác nhận máy cũ.</div>
+            </div>
+          </div>
+          <div class="bg-[#181825] p-2.5 rounded-lg border border-[#313244] text-[11px] space-y-1">
+            <div class="font-bold text-[#a6e3a1]">🛠️ Checklist Di Chuyển Cuốn Chiếu:</div>
+            <div>1. Cài đặt Android -> Thêm tài khoản Google tương ứng.</div>
+            <div>2. Bật sẵn 10 mã dự phòng Backup Code 8 số để giải 2FA.</div>
+            <div>3. Mở TikTok -> 'Continue with Google' -> 1 chạm vào ngay.</div>
+          </div>
+        </div>
+
+        <!-- Card 3: Webmail Domain -->
+        <div class="bg-[#1e1e2e] border border-[#f9e2af]/40 rounded-xl p-4 shadow-md flex flex-col justify-between space-y-3 hover:border-[#f9e2af] transition">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-[#f9e2af]/15 text-[#f9e2af] border border-[#f9e2af]/30 flex items-center gap-1.5">
+                🌐 Webmail Domain Riêng
+              </span>
+              <span class="text-xs font-bold text-[#cdd6f4]">6 Máy</span>
+            </div>
+            <p class="text-[11px] text-[#a6adc8] italic mb-2">Xem Gì Hôm Nay, Pháp Sư Công Nghệ, Thế Giới Kỳ Thú, Động Phim Hay, Giải Mã 3D, Khoa Học Huyền Bí</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="text-[#a6e3a1]"><span class="font-bold">🟢 Ưu điểm:</span> Có sẵn Cookie + Token (tt_csrf_token). Webmail riêng nhận mã OTP tức thì, không bị chặn bot.</div>
+              <div class="text-[#f38ba8]"><span class="font-bold">🔴 Nhược điểm:</span> Tên miền webmail (primehubcloud, megacloudx...) có thể hết hạn sau vài tháng.</div>
+            </div>
+          </div>
+          <div class="bg-[#181825] p-2.5 rounded-lg border border-[#313244] text-[11px] space-y-1">
+            <div class="font-bold text-[#f9e2af]">🛠️ Checklist Di Chuyển Cuốn Chiếu:</div>
+            <div>1. Đăng nhập trực tiếp bằng Username + Pass TikTok.</div>
+            <div>2. Nếu đòi OTP, truy cập link webmail lấy OTP 6 số.</div>
+            <div>3. Chuyển siêu tốc: Copy aweme_user.xml qua root su sang máy mới.</div>
+          </div>
+        </div>
+
+        <!-- Card 4: Facebook OAuth -->
+        <div class="bg-[#1e1e2e] border border-[#cba6f7]/40 rounded-xl p-4 shadow-md flex flex-col justify-between space-y-3 hover:border-[#cba6f7] transition">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-[#cba6f7]/15 text-[#cba6f7] border border-[#cba6f7]/30 flex items-center gap-1.5">
+                🇫 Facebook OAuth Liên Kết
+              </span>
+              <span class="text-xs font-bold text-[#cdd6f4]">1 Máy</span>
+            </div>
+            <p class="text-[11px] text-[#a6adc8] italic mb-2">Góc Hay Mỗi Ngày (@gochaymoingay12 - 1091 Follow, TT Shop)</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="text-[#a6e3a1]"><span class="font-bold">🟢 Ưu điểm:</span> Kênh cổ, độ uy tín cao nhất, có TikTok Shop và Live Studio. Đăng nhập 1 chạm qua FB.</div>
+              <div class="text-[#f38ba8]"><span class="font-bold">🔴 Nhược điểm:</span> Phụ thuộc tài khoản Facebook. Nếu FB dính 956 hoặc đổi pass thì TikTok bị ảnh hưởng.</div>
+            </div>
+          </div>
+          <div class="bg-[#181825] p-2.5 rounded-lg border border-[#313244] text-[11px] space-y-1">
+            <div class="font-bold text-[#cba6f7]">🛠️ Checklist Di Chuyển Cuốn Chiếu:</div>
+            <div>1. Cài app Facebook trên máy mới -> Login nick Nguyễn Đức Minh.</div>
+            <div>2. Mở TikTok -> 'Continue with Facebook' -> Cấp quyền liên kết.</div>
+            <div>3. Khuyên dùng: Liên kết thêm 1 Email phụ làm đường cứu trợ.</div>
+          </div>
+        </div>
+
+        <!-- Card 5: Direct Password -->
+        <div class="bg-[#1e1e2e] border border-[#fab387]/40 rounded-xl p-4 shadow-md flex flex-col justify-between space-y-3 hover:border-[#fab387] transition">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-[#fab387]/15 text-[#fab387] border border-[#fab387]/30 flex items-center gap-1.5">
+                🔑 Direct Password (ID/Pass)
+              </span>
+              <span class="text-xs font-bold text-[#cdd6f4]">1 Máy</span>
+            </div>
+            <p class="text-[11px] text-[#a6adc8] italic mb-2">_ngminh (@nguyennminhh256 - Máy mẫu)</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="text-[#a6e3a1]"><span class="font-bold">🟢 Ưu điểm:</span> Gọn nhẹ nhất, chỉ cần ID + Mật khẩu, không phụ thuộc dịch vụ mail nào.</div>
+              <div class="text-[#f38ba8]"><span class="font-bold">🔴 Nhược điểm:</span> Nếu đổi IP hoặc sang máy mới đột ngột, TikTok có thể nghi ngờ New Device.</div>
+            </div>
+          </div>
+          <div class="bg-[#181825] p-2.5 rounded-lg border border-[#313244] text-[11px] space-y-1">
+            <div class="font-bold text-[#fab387]">🛠️ Checklist Di Chuyển Cuốn Chiếu:</div>
+            <div>1. Đảm bảo máy mới chạy cùng dải Proxy Việt Nam.</div>
+            <div>2. Nhập Username -> Nhập Mật khẩu.</div>
+            <div>3. Nuôi lướt dạo (Warmup) 5-10 phút trước khi đăng video.</div>
+          </div>
+        </div>
+
+        <!-- Card 6: Passkey Warning -->
+        <div class="bg-[#1e1e2e] border border-[#f38ba8]/50 rounded-xl p-4 shadow-md flex flex-col justify-between space-y-3 hover:border-[#f38ba8] transition">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold px-2.5 py-1 rounded-md bg-[#f38ba8]/15 text-[#f38ba8] border border-[#f38ba8]/30 flex items-center gap-1.5">
+                🚫 Cảnh Báo: Passkey Phần Cứng
+              </span>
+              <span class="text-xs font-bold text-[#f38ba8]">BẢO HÀNH</span>
+            </div>
+            <p class="text-[11px] text-[#f38ba8] italic mb-2">Nick số 6 (tavarisledon04011979gmt) - ĐÃ BÔI ĐỎ TRONG EXCEL</p>
+            <div class="space-y-1.5 text-xs">
+              <div class="text-[#a6adc8]"><span class="font-bold">Nguyên nhân:</span> Bị khóa bởi chip bảo mật thiết bị trước đó của bên bán, không thể giải trên máy mới.</div>
+              <div class="text-[#f38ba8]"><span class="font-bold">Hậu quả:</span> TikTok chỉ cho bấm 'Request support', không cho dùng OTP hay mật khẩu.</div>
+            </div>
+          </div>
+          <div class="bg-[#181825] p-2.5 rounded-lg border border-[#f38ba8]/30 text-[11px] space-y-1 text-[#f38ba8]">
+            <div class="font-bold">⚠️ Quy Tắc Cuốn Chiếu Khi Gặp Lỗi Này:</div>
+            <div>1. Dừng ngay, không thử đi thử lại tránh mất thời gian.</div>
+            <div>2. Bôi đỏ trên Excel và gửi trả nhà cung cấp hoàn tiền/đổi nick.</div>
+            <div>3. Chuyển ngay sang nick kế tiếp trong danh sách để chạy tiếp.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detail Table: All 16 devices migration matrix -->
+      <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl overflow-hidden shadow-md">
+        <div class="p-4 bg-[#181825] border-b border-[#313244] flex items-center justify-between">
+          <h4 class="font-bold text-sm text-[#cdd6f4] flex items-center gap-2">
+            <span>📋</span> Bảng Tra Cứu Di Chuyển Nhanh 16 Thiết Bị Phone Farm
+          </h4>
+          <span class="text-xs text-[#a6adc8]">Tự động đồng bộ từ tai_khoan_farm.json</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-[#181825]/60 border-b border-[#313244] text-[#a6adc8] font-bold uppercase text-[11px]">
+                <th class="p-3">#</th>
+                <th class="p-3">Box Name</th>
+                <th class="p-3">Serial</th>
+                <th class="p-3">Nick TikTok</th>
+                <th class="p-3">Kiểu Đăng Nhập</th>
+                <th class="p-3">Tài Khoản / Email Gốc</th>
+                <th class="p-3">Ưu Điểm Chính</th>
+                <th class="p-3">Hướng Dẫn Khi Chuyển Máy</th>
+              </tr>
+            </thead>
+            <tbody id="migrationTableBody" class="divide-y divide-[#313244]/50">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- Bottom: Real-Time Terminal Logs -->
     <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl overflow-hidden shadow-lg flex flex-col flex-1 min-h-[260px]">
       <div class="bg-[#181825] px-4 py-2.5 border-b border-[#313244] flex items-center justify-between">
@@ -421,20 +619,44 @@
       }
     }
 
+    function getBadgeStyle(type) {
+      if (!type) return "bg-[#313244] text-[#a6adc8] border border-[#45475a]";
+      if (type.includes("Hotmail")) return "bg-[#89b4fa]/15 text-[#89b4fa] border border-[#89b4fa]/30";
+      if (type.includes("Google")) return "bg-[#a6e3a1]/15 text-[#a6e3a1] border border-[#a6e3a1]/30";
+      if (type.includes("Webmail")) return "bg-[#f9e2af]/15 text-[#f9e2af] border border-[#f9e2af]/30";
+      if (type.includes("Facebook")) return "bg-[#cba6f7]/15 text-[#cba6f7] border border-[#cba6f7]/30";
+      if (type.includes("Direct")) return "bg-[#fab387]/15 text-[#fab387] border border-[#fab387]/30";
+      return "bg-[#313244] text-[#a6adc8] border border-[#45475a]";
+    }
+
     function renderTable(devList) {
       const tbody = document.getElementById("deviceTableBody");
       tbody.innerHTML = "";
       const select = document.getElementById("profileDeviceSelect");
       select.innerHTML = "";
+      const migTbody = document.getElementById("migrationTableBody");
+      if (migTbody) migTbody.innerHTML = "";
 
       devList.forEach((dev, idx) => {
         const tr = document.createElement("tr");
         tr.className = "hover:bg-[#313244]/30 transition";
+        const proxyShort = dev.proxy ? (dev.proxy.split(':')[0] + ':' + dev.proxy.split(':')[1]) : '<span class="text-[#f38ba8]">Chưa gán</span>';
+        const badgeClass = getBadgeStyle(dev.login_type);
+
         tr.innerHTML = `
           <td class="p-3 text-[#6c7086] font-mono">${idx + 1}</td>
           <td class="p-3 font-mono font-medium text-[#89b4fa]">${dev.serial}</td>
           <td class="p-3 font-semibold text-[#cdd6f4]">${dev.box_name}</td>
-          <td class="p-3 font-medium text-[#fab387]">${dev.username}</td>
+          <td class="p-3 font-medium text-[#fab387]">
+            <div class="font-bold text-[#cdd6f4]">${dev.nickname || dev.username}</div>
+            <div class="text-[11px] text-[#6c7086]">${dev.username || ""}</div>
+          </td>
+          <td class="p-3">
+            <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${badgeClass}">
+              ${dev.login_type || "Chưa gán"}
+            </span>
+          </td>
+          <td class="p-3 font-mono text-[11px] text-[#a6e3a1]">${proxyShort}</td>
           <td class="p-3 text-[#a6adc8]">${dev.topic}</td>
           <td class="p-3 text-[#a6adc8] truncate max-w-[180px]">${dev.source_channel_url || "Chưa gán"}</td>
           <td class="p-3 text-center font-bold text-[#cba6f7]">${dev.total_posts}</td>
@@ -442,6 +664,29 @@
           <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#a6e3a1]/15 text-[#a6e3a1] border border-[#a6e3a1]/30">● ${dev.status}</span></td>
         `;
         tbody.appendChild(tr);
+
+        if (migTbody) {
+          const migTr = document.createElement("tr");
+          migTr.className = "hover:bg-[#313244]/30 transition";
+          migTr.innerHTML = `
+            <td class="p-3 text-[#6c7086] font-mono">${idx + 1}</td>
+            <td class="p-3 font-semibold text-[#cdd6f4]">${dev.box_name}</td>
+            <td class="p-3 font-mono text-[11px] text-[#89b4fa]">${dev.serial}</td>
+            <td class="p-3 font-medium text-[#fab387]">
+              <div class="font-bold text-[#cdd6f4]">${dev.nickname || dev.username}</div>
+              <div class="text-[10px] text-[#6c7086]">${dev.username || ""}</div>
+            </td>
+            <td class="p-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${badgeClass}">
+                ${dev.login_type || "Chưa gán"}
+              </span>
+            </td>
+            <td class="p-3 text-[#a6adc8] font-mono text-[11px]">${dev.login_email || dev.username || "Chưa có"}</td>
+            <td class="p-3 text-[#a6e3a1] text-[11px]">${dev.pros || "Hoạt động ổn định"}</td>
+            <td class="p-3 text-[#cdd6f4] text-[11px] max-w-[240px]">${dev.migration_guide || "Chưa có hướng dẫn"}</td>
+          `;
+          migTbody.appendChild(migTr);
+        }
 
         const opt = document.createElement("option");
         opt.value = dev.serial;
