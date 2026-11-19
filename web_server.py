@@ -32,6 +32,9 @@ from core.ai_vision_agent import VisionAIAgent
 from core.telegram_notifier import TelegramNotifier
 from core.video_processor import VideoProcessor
 from core.autonomous_worker import AutonomousDeviceWorker
+from core.koc_outreach_worker import koc_worker
+from core.root_auditor import scan_all_devices_root
+import run_farm_stream
 
 app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates"))
 
@@ -55,6 +58,10 @@ def add_log(tag: str, msg: str):
     logs_buffer.append(entry)
     if len(logs_buffer) > 200:
         logs_buffer.pop(0)
+
+koc_worker.log_callback = add_log
+farm_stream_thread = None
+farm_stream_running = False
 
 @app.route("/")
 def index():
@@ -324,11 +331,115 @@ def start_warmup_all():
 
 @app.route("/api/action/stop_all", methods=["POST"])
 def stop_all():
+    global farm_stream_running
+    farm_stream_running = False
     for w in workers.values():
         w.stop()
     workers.clear()
-    add_log("SYS", "⏹ Đã gửi tín hiệu dừng tới toàn bộ Worker.")
+    koc_worker.stop_outreach()
+    add_log("SYS", "⏹ Đã gửi tín hiệu dừng tới toàn bộ Worker và Luồng chạy.")
     return jsonify({"status": "ok", "message": "Đã dừng toàn bộ"})
+
+@app.route("/api/action/root_live_scan", methods=["GET", "POST"])
+def root_live_scan():
+    """Rà soát trực tiếp 100% tài khoản TikTok trên toàn dàn qua adb su."""
+    add_log("ROOT_SCAN", "🔍 Đang rà soát file aweme_user.xml qua root trên toàn bộ dàn máy...")
+    try:
+        report = scan_all_devices_root()
+        add_log("ROOT_SCAN", f"✅ Hoàn tất! Quét {report['total_online']} máy: {report['logged_in_count']} ĐÃ CÓ NICK, {report['empty_count']} TRỐNG.")
+        return jsonify({"status": "ok", "data": report})
+    except Exception as e:
+        add_log("ROOT_SCAN", f"❌ Lỗi rà soát: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route("/api/action/run_farm_stream", methods=["POST"])
+def trigger_farm_stream():
+    """Kích hoạt luồng đăng song song 4 pha (run_farm_stream.py)."""
+    global farm_stream_thread, farm_stream_running
+    if farm_stream_running and farm_stream_thread and farm_stream_thread.is_alive():
+        return jsonify({"status": "warn", "message": "Luồng đăng bài đang chạy!"})
+    
+    data = request.json or {}
+    selected_devices = data.get("selected_devices")
+
+    def _stream_runner():
+        global farm_stream_running
+        farm_stream_running = True
+        add_log("STREAM_FARM", "⚡ BẮT ĐẦU LUỒNG ĐĂNG BÀI SONG SONG 4 PHA (Douyin -> Render -> Push -> Auto Post)")
+        try:
+            run_farm_stream.run_master_farm_stream(selected_devices=selected_devices)
+            add_log("STREAM_FARM", "🎉 LUỒNG ĐĂNG BÀI TOÀN BỘ PHONE FARM ĐÃ HOÀN TẤT THÀNH CÔNG!")
+        except Exception as ex:
+            add_log("STREAM_FARM", f"❌ Lỗi khi chạy luồng farm: {ex}")
+        finally:
+            farm_stream_running = False
+
+    farm_stream_thread = threading.Thread(target=_stream_runner, daemon=True)
+    farm_stream_thread.start()
+    return jsonify({"status": "ok", "message": "Đã kích hoạt luồng đăng bài song song 4 pha."})
+
+@app.route("/api/action/farm_stream_status", methods=["GET"])
+def farm_stream_status():
+    global farm_stream_running
+    return jsonify({"running": farm_stream_running})
+
+# =========================================================================
+# KOC OUTREACH & BOOKING ENDPOINTS
+# =========================================================================
+@app.route("/api/koc/status", methods=["GET"])
+def koc_status():
+    return jsonify({
+        "status": "ok",
+        "running": koc_worker.is_running,
+        "current_serial": koc_worker.current_serial,
+        "stats": koc_worker.stats,
+        "total_contacted": len(koc_worker.history)
+    })
+
+@app.route("/api/koc/history", methods=["GET"])
+def koc_get_history():
+    return jsonify(koc_worker.history)
+
+@app.route("/api/koc/clear_history", methods=["POST"])
+def koc_clear_history():
+    koc_worker.history = []
+    koc_worker.save_history()
+    koc_worker.stats["total_contacted"] = 0
+    add_log("KOC", "🗑️ Đã làm sạch toàn bộ lịch sử booking KOC.")
+    return jsonify({"status": "ok", "message": "Đã xóa lịch sử booking KOC"})
+
+@app.route("/api/koc/start", methods=["POST"])
+def koc_start():
+    data = request.json or {}
+    serial = data.get("serial")
+    if not serial:
+        devs = device_mgr.scan_devices()
+        if devs:
+            serial = devs[0]["serial"]
+        else:
+            return jsonify({"status": "error", "message": "Không tìm thấy thiết bị nào kết nối"}), 400
+
+    cfg = {
+        "keywords": data.get("keywords") or ["nữ sinh c3", "c2 daily vlog", "koc nữ sinh", "học sinh c3 review"],
+        "direct_usernames": data.get("direct_usernames") or [],
+        "message_template": data.get("message_template") or "Chào bạn, bạn nhận booking pr nhật ký tiktok không b?",
+        "max_reach": int(data.get("max_reach", 15)),
+        "min_followers": int(data.get("min_followers", 20000)),
+        "max_followers": int(data.get("max_followers", 300000)),
+        "delay_between_chats": int(data.get("delay_between_chats", 40))
+    }
+
+    ok, msg = koc_worker.start_outreach(serial, cfg)
+    if ok:
+        add_log("KOC", f"🚀 Đã kích hoạt chiến dịch tiếp cận KOC trên máy {serial}!")
+        return jsonify({"status": "ok", "message": msg})
+    return jsonify({"status": "error", "message": msg}), 400
+
+@app.route("/api/koc/stop", methods=["POST"])
+def koc_stop():
+    ok, msg = koc_worker.stop_outreach()
+    add_log("KOC", "⏹ Đã dừng chiến dịch tiếp cận KOC.")
+    return jsonify({"status": "ok", "message": msg})
 
 @app.route("/api/logs", methods=["GET"])
 def get_logs():

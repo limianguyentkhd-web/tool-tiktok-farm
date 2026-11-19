@@ -106,6 +106,9 @@
         <button onclick="switchTab('migration')" id="tabBtn_migration" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
           🔄 Cẩm Nang & Di Chuyển Cuốn Chiếu
         </button>
+        <button onclick="switchTab('koc')" id="tabBtn_koc" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
+          🎯 Tiếp Cận KOC Booking
+        </button>
         <button onclick="switchTab('video')" id="tabBtn_video" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
           🎬 Xử Lý Video & Lách Bản Quyền
         </button>
@@ -124,16 +127,19 @@
     <section id="tab_dashboard" class="tab-content block space-y-4">
       <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-md">
         <div class="flex flex-wrap items-center gap-2.5">
-          <button onclick="fetchLiveDevices()" class="bg-[#313244] hover:bg-[#45475a] text-[#cdd6f4] px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition active:scale-95">
-            🔍 Quét Thiết Bị (ADB Scan)
+          <button onclick="fetchLiveDevices()" class="bg-[#313244] hover:bg-[#45475a] text-[#cdd6f4] px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition active:scale-95">
+            🔍 Quét Thiết Bị (ADB)
           </button>
-          <button onclick="apiCall('/api/action/start_all', 'POST')" class="bg-[#a6e3a1] hover:bg-[#94e2d5] text-[#11111b] px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition glow-green active:scale-95">
-            🚀 Bắt Đầu Đăng Tự Động Toàn Dàn
+          <button onclick="triggerRootScan()" class="bg-[#89dceb] hover:bg-[#74c7ec] text-[#11111b] px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition active:scale-95">
+            ⚡ Rà Soát Root Thực Tế
           </button>
-          <button onclick="apiCall('/api/action/warmup_all', 'POST')" class="bg-[#cba6f7] hover:bg-[#b4befe] text-[#11111b] px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition active:scale-95">
-            ❤️ Nuôi Nick Lướt Dạo (Warmup)
+          <button onclick="triggerFarmStream()" class="bg-gradient-to-r from-[#f5c2e7] to-[#cba6f7] hover:opacity-90 text-[#11111b] px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition glow-green active:scale-95">
+            🚀 Luồng Đăng Song Song 4 Pha
           </button>
-          <button onclick="apiCall('/api/action/stop_all', 'POST')" class="bg-[#f38ba8] hover:bg-[#eba0ac] text-[#11111b] px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition active:scale-95">
+          <button onclick="apiCall('/api/action/warmup_all', 'POST')" class="bg-[#cba6f7] hover:bg-[#b4befe] text-[#11111b] px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition active:scale-95">
+            ❤️ Nuôi Nick (Warmup)
+          </button>
+          <button onclick="apiCall('/api/action/stop_all', 'POST')" class="bg-[#f38ba8] hover:bg-[#eba0ac] text-[#11111b] px-3.5 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition active:scale-95">
             ⏹ Dừng Toàn Bộ
           </button>
         </div>
@@ -541,6 +547,143 @@
       </div>
     </section>
 
+    <!-- TAB 6: Tiếp Cận & Booking KOC / Reviewer -->
+    <section id="tab_koc" class="tab-content hidden space-y-5">
+      <!-- Header Banner -->
+      <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl p-5 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-lg text-[#f5c2e7] flex items-center gap-2">
+            <span>🎯</span> Hệ Thống Tự Động Tiếp Cận & Booking KOC / Reviewer Nữ
+          </h3>
+          <p class="text-xs text-[#a6adc8] mt-1">
+            Tự động tìm kiếm KOC Nữ học sinh (Cấp 2, Cấp 3, Daily Vlog, Học Đường) đạt ~100k Followers và gửi lời mời hợp tác trực tiếp qua TikTok App.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <div class="bg-[#181825] px-3.5 py-2 rounded-lg border border-[#313244] text-center">
+            <span class="text-[10px] text-[#a6adc8] block">ĐÃ TIẾP CẬN</span>
+            <span id="kocContactedCount" class="text-base font-bold text-[#a6e3a1]">0</span>
+          </div>
+          <div class="bg-[#181825] px-3.5 py-2 rounded-lg border border-[#313244] text-center">
+            <span class="text-[10px] text-[#a6adc8] block">TRẠNG THÁI</span>
+            <span id="kocStatusBadge" class="text-xs font-bold text-[#f9e2af]">Chưa chạy</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Cột Trái: Cấu Hình Chiến Dịch (5 cols) -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl p-5 shadow-md space-y-4">
+            <h4 class="font-bold text-sm text-[#89b4fa] flex items-center gap-2 border-b border-[#313244] pb-2.5">
+              <span>⚙️</span> Thiết Lập Chiến Dịch Tiếp Cận KOC
+            </h4>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Thiết Bị & Nick Phụ Trách Đi Gửi:</label>
+              <select id="kocDeviceSelect" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+                <option value="">Đang tải danh sách máy...</option>
+              </select>
+              <span class="text-[10px] text-[#6c7086] mt-0.5 block">* Khuyên dùng nick phụ mới (@hoaslay.11, @kim.trang333...) để giữ an toàn cho kênh chính.</span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Từ Khóa Tìm Kiếm KOC (Phân cách bằng dấu phẩy):</label>
+              <input type="text" id="kocKeywords" value="nữ sinh c3, daily vlog học sinh, koc nữ sinh, học sinh cấp 3, review học đường" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Follower Min:</label>
+                <input type="number" id="kocMinFollowers" value="20000" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-1.5 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Follower Max (~100k):</label>
+                <input type="number" id="kocMaxFollowers" value="250000" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-1.5 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Mẫu Tin Nhắn Booking (Tự động gõ tiếng Việt có dấu):</label>
+              <textarea id="kocMessageTemplate" rows="3" class="w-full bg-[#181825] border border-[#313244] rounded-lg p-2.5 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">bạn nhận booking pr nhật ký tiktok không b?</textarea>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Giới Hạn Số Người/Đợt:</label>
+                <input type="number" id="kocMaxReach" value="15" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-1.5 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Giãn Cách Giữa 2 Tin (giây):</label>
+                <input type="number" id="kocDelay" value="45" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-1.5 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Nạp Danh Sách Trực Tiếp (Tùy chọn):</label>
+              <textarea id="kocDirectUsernames" rows="2" placeholder="@username1, @username2 hoặc mỗi nick một dòng..." class="w-full bg-[#181825] border border-[#313244] rounded-lg p-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]"></textarea>
+              <span class="text-[10px] text-[#6c7086] mt-0.5 block">* Nếu dán danh sách tại đây, máy sẽ ưu tiên vào thẳng từng profile và nhắn tin trước!</span>
+            </div>
+
+            <div class="flex gap-2.5 pt-2">
+              <button onclick="startKocCampaign()" class="flex-1 bg-gradient-to-r from-[#a6e3a1] to-[#94e2d5] hover:opacity-90 text-[#11111b] font-bold py-2.5 rounded-lg text-xs uppercase tracking-wider transition glow-green active:scale-95 flex items-center justify-center gap-2">
+                <span>🚀</span> Bắt Đầu Nhắn KOC
+              </button>
+              <button onclick="stopKocCampaign()" class="bg-[#f38ba8] hover:bg-[#eba0ac] text-[#11111b] font-bold px-4 py-2.5 rounded-lg text-xs transition active:scale-95 flex items-center gap-1.5">
+                <span>⏹</span> Dừng
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cột Phải: Bảng Lịch Sử & Quản Lý KOC (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl overflow-hidden shadow-md flex flex-col h-full">
+            <div class="p-4 bg-[#181825] border-b border-[#313244] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h4 class="font-bold text-sm text-[#cdd6f4] flex items-center gap-2">
+                  <span>📋</span> Danh Sách KOC Đã Tiếp Cận (Lead List)
+                </h4>
+                <p class="text-[11px] text-[#a6adc8]">Tự động ghi nhận thời gian gửi, nội dung và trạng thái phản hồi.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="fetchKocHistory()" class="bg-[#313244] hover:bg-[#45475a] text-[#cdd6f4] px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1">
+                  🔄 Làm Mới
+                </button>
+                <button onclick="clearKocHistory()" class="bg-[#f38ba8]/20 hover:bg-[#f38ba8]/30 text-[#f38ba8] px-2.5 py-1.5 rounded-lg text-xs transition flex items-center gap-1 border border-[#f38ba8]/30">
+                  🗑️ Xóa Lịch Sử
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3 bg-[#181825]/40 border-b border-[#313244] flex items-center gap-2">
+              <input type="text" id="kocSearchInput" oninput="filterKocHistory()" placeholder="Lọc theo username, trạng thái, ngày..." class="w-full bg-[#11111b] border border-[#313244] rounded-lg px-3 py-1.5 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+            </div>
+
+            <div class="overflow-x-auto flex-1 min-h-[350px]">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-[#181825]/80 border-b border-[#313244] text-[#a6adc8] font-bold uppercase text-[11px]">
+                    <th class="p-3">#</th>
+                    <th class="p-3">KOC Profile</th>
+                    <th class="p-3">Follower</th>
+                    <th class="p-3">Nội Dung Đã Gửi</th>
+                    <th class="p-3">Thời Gian</th>
+                    <th class="p-3 text-center">Trạng Thái</th>
+                  </tr>
+                </thead>
+                <tbody id="kocTableBody" class="divide-y divide-[#313244]/50">
+                  <tr>
+                    <td colspan="6" class="p-6 text-center text-[#6c7086]">Chưa có dữ liệu tiếp cận KOC. Hãy bấm bắt đầu để chiến dịch chạy!</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Bottom: Real-Time Terminal Logs -->
     <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl overflow-hidden shadow-lg flex flex-col flex-1 min-h-[260px]">
       <div class="bg-[#181825] px-4 py-2.5 border-b border-[#313244] flex items-center justify-between">
@@ -610,6 +753,7 @@
         const res = await fetch("/api/devices");
         devices = await res.json();
         renderTable(devices);
+        populateKocDeviceDropdown(devices);
         document.getElementById("metricTotal").innerText = `${devices.length} Máy`;
         document.getElementById("metricReady").innerText = `${devices.filter(d => !d.status.includes('Lỗi')).length} Sẵn Sàng`;
         const totalPosts = devices.reduce((sum, d) => sum + (parseInt(d.total_posts) || 0), 0);
@@ -767,11 +911,180 @@
       await apiCall("/api/telegram/test", "POST", payload);
     }
 
+    // ===== BỔ SUNG: ROOT SCAN & LUỒNG ĐĂNG STREAM =====
+    async function triggerRootScan() {
+      showToast("Đang rà soát root qua file aweme_user.xml...", "🔍");
+      try {
+        const res = await fetch("/api/action/root_live_scan", { method: "POST" });
+        const data = await res.json();
+        if (data.status === "ok") {
+          const rep = data.data;
+          showToast(`Đã rà soát ${rep.total_online} máy: ${rep.logged_in_count} ĐÃ CÓ NICK, ${rep.empty_count} TRỐNG!`, "✅");
+          fetchLiveDevices();
+        } else {
+          showToast("Lỗi rà soát root: " + data.message, "❌");
+        }
+      } catch (err) {
+        showToast("Lỗi gọi API rà soát root!", "❌");
+      }
+    }
+
+    async function triggerFarmStream() {
+      const confirmRun = confirm("Bạn có chắc chắn muốn kích hoạt Luồng Đăng Song Song 4 Pha (run_farm_stream) cho toàn bộ phone farm?");
+      if (!confirmRun) return;
+      showToast("Đang kích hoạt Luồng Đăng Song Song 4 Pha...", "⚡");
+      try {
+        const res = await fetch("/api/action/run_farm_stream", { method: "POST", headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+        const data = await res.json();
+        showToast(data.message || "Đã gửi lệnh chạy luồng!", data.status === "ok" ? "✅" : "⚠️");
+      } catch (err) {
+        showToast("Lỗi kích hoạt luồng đăng bài!", "❌");
+      }
+    }
+
+    // ===== BỔ SUNG: KOC OUTREACH & BOOKING SYSTEM =====
+    let kocHistoryList = [];
+
+    function populateKocDeviceDropdown(devList) {
+      const sel = document.getElementById("kocDeviceSelect");
+      if (!sel) return;
+      sel.innerHTML = "";
+      devList.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d.serial;
+        const nickDisplay = d.nickname ? `${d.nickname} (@${d.username})` : `@${d.username}`;
+        opt.innerText = `[${d.box_name}] ${nickDisplay} (${d.login_type || 'N/A'})`;
+        if (d.username.includes("hoaslay") || d.username.includes("kim.trang") || d.username.includes("bernicegibbs")) {
+          opt.selected = true;
+        }
+        sel.appendChild(opt);
+      });
+    }
+
+    async function fetchKocStatus() {
+      try {
+        const res = await fetch("/api/koc/status");
+        const json = await res.json();
+        const badge = document.getElementById("kocStatusBadge");
+        const count = document.getElementById("kocContactedCount");
+        if (count) count.innerText = json.total_contacted || 0;
+        if (badge) {
+          if (json.running) {
+            badge.innerText = `Đang chạy (${json.stats.current_target || 'Đang quét'})`;
+            badge.className = "text-xs font-bold text-[#a6e3a1] animate-pulse";
+          } else {
+            badge.innerText = json.stats.status || "Chưa hoạt động";
+            badge.className = "text-xs font-bold text-[#a6adc8]";
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function fetchKocHistory() {
+      try {
+        const res = await fetch("/api/koc/history");
+        kocHistoryList = await res.json();
+        renderKocTable(kocHistoryList);
+        fetchKocStatus();
+      } catch (e) {
+        console.error("Lỗi tải lịch sử KOC:", e);
+      }
+    }
+
+    function renderKocTable(list) {
+      const tbody = document.getElementById("kocTableBody");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      if (!list || list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-[#6c7086]">Chưa có dữ liệu tiếp cận KOC. Hãy bấm bắt đầu để chiến dịch chạy!</td></tr>`;
+        return;
+      }
+      list.slice().reverse().forEach((k, idx) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-[#181825]/50 transition";
+        const statusClass = (k.status && k.status.includes("thành công")) ? "text-[#a6e3a1] bg-[#a6e3a1]/10 border-[#a6e3a1]/30" : "text-[#f38ba8] bg-[#f38ba8]/10 border-[#f38ba8]/30";
+        tr.innerHTML = `
+          <td class="p-3 text-[#6c7086] font-mono">${idx + 1}</td>
+          <td class="p-3">
+            <div class="font-bold text-[#cdd6f4]">@${k.username}</div>
+            <a href="https://www.tiktok.com/@${k.username}" target="_blank" class="text-[10px] text-[#89b4fa] hover:underline flex items-center gap-1">
+              Xem kênh ↗
+            </a>
+          </td>
+          <td class="p-3 font-semibold text-[#f9e2af]">${k.followers || '~100k'}</td>
+          <td class="p-3 max-w-[220px] truncate text-[#bac2de]" title="${k.message}">${k.message}</td>
+          <td class="p-3 text-[#a6adc8] font-mono text-[11px]">${k.timestamp || 'Vừa xong'}</td>
+          <td class="p-3 text-center">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${statusClass}">
+              ${k.status}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function filterKocHistory() {
+      const q = (document.getElementById("kocSearchInput").value || "").toLowerCase().trim();
+      if (!q) {
+        renderKocTable(kocHistoryList);
+        return;
+      }
+      const filtered = kocHistoryList.filter(k => 
+        (k.username && k.username.toLowerCase().includes(q)) ||
+        (k.status && k.status.toLowerCase().includes(q)) ||
+        (k.message && k.message.toLowerCase().includes(q))
+      );
+      renderKocTable(filtered);
+    }
+
+    async function startKocCampaign() {
+      const serial = document.getElementById("kocDeviceSelect").value;
+      const kwRaw = document.getElementById("kocKeywords").value;
+      const keywords = kwRaw.split(",").map(s => s.trim()).filter(Boolean);
+      const minFl = parseInt(document.getElementById("kocMinFollowers").value) || 20000;
+      const maxFl = parseInt(document.getElementById("kocMaxFollowers").value) || 250000;
+      const msg = document.getElementById("kocMessageTemplate").value;
+      const maxReach = parseInt(document.getElementById("kocMaxReach").value) || 15;
+      const delay = parseInt(document.getElementById("kocDelay").value) || 45;
+      const directRaw = document.getElementById("kocDirectUsernames").value;
+      const directUsers = directRaw.split(/[\n,]/).map(s => s.trim().replace(/^@/, '')).filter(Boolean);
+
+      const payload = {
+        serial: serial,
+        keywords: keywords,
+        direct_usernames: directUsers,
+        message_template: msg,
+        min_followers: minFl,
+        max_followers: maxFl,
+        max_reach: maxReach,
+        delay_between_chats: delay
+      };
+
+      showToast("Đang kích hoạt chiến dịch tiếp cận KOC...", "🚀");
+      const res = await apiCall("/api/koc/start", "POST", payload);
+      fetchKocStatus();
+      fetchKocHistory();
+    }
+
+    async function stopKocCampaign() {
+      const res = await apiCall("/api/koc/stop", "POST");
+      fetchKocStatus();
+    }
+
+    async function clearKocHistory() {
+      if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ lịch sử đã tiếp cận KOC?")) return;
+      await apiCall("/api/koc/clear_history", "POST");
+      fetchKocHistory();
+    }
+
     window.onload = () => {
       fetchLiveDevices();
       loadSettings();
       fetchLogs();
+      fetchKocHistory();
       setInterval(fetchLogs, 3000);
+      setInterval(fetchKocStatus, 5000);
     };
   </script>
 </body>
