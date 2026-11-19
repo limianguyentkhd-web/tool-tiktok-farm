@@ -40,10 +40,22 @@ class VideoProcessor:
 
     def download_video(self, url: str, output_dir: str = RAW_DIR) -> Optional[Tuple[str, str]]:
         """
-        Tải video chất lượng tốt nhất không logo từ Douyin, TikTok, Shorts, Reels.
+        Tải video chất lượng tốt nhất không logo từ Douyin, TikTok, Shorts, Reels, Instagram.
         Trả về (đường_dẫn_file, tiêu_đề_gốc).
         """
         os.makedirs(output_dir, exist_ok=True)
+
+        # Nếu là link Instagram -> Sử dụng InstagramDownloader chuyên trách
+        if "instagram.com" in url.lower():
+            try:
+                from core.instagram_downloader import InstagramDownloader
+                ig_dl = InstagramDownloader(raw_dir=output_dir)
+                res = ig_dl.download_url(url, auto_reup=False)
+                if res and res.get("success"):
+                    return res["final_video"], res.get("title", "Instagram_Reel")
+            except Exception as e:
+                print(f"[-] Lỗi tải qua InstagramDownloader: {e}")
+
         out_tmpl = os.path.join(output_dir, "%(title).80s_%(id)s.%(ext)s")
         ydl_opts = {
             "outtmpl": out_tmpl,

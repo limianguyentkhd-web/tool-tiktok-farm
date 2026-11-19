@@ -133,6 +133,7 @@ def show_menu():
         print(" [1] Tải hàng loạt YouTube Shorts từ kênh (VD: @zim_video/shorts)")
         print(" [2] Tải 1 link bất kỳ (YouTube / FB Reels / TikTok)")
         print(" [3] Chạy Auto Lách Bản Quyền cho toàn bộ thư mục raw_videos")
+        print(" [4] 📸 Tải Video / Reels từ Instagram (Tự động lách bản quyền Đa hình)")
         print(" [0] Quay lại menu chính")
         print("="*50)
 
@@ -157,6 +158,13 @@ def show_menu():
             mode = input("👉 Lựa chọn (1 hoặc 2, Mặc định: 1): ").strip()
             hflip = (mode == "2")
             processor.batch_process_folder(RAW_DIR, READY_DIR, hflip=hflip)
+        elif choice == '4':
+            from core.instagram_downloader import InstagramDownloader
+            ig = InstagramDownloader()
+            url = input("Dán link Instagram Reel / Video cần tải: ").strip()
+            if url:
+                reup = input("Tự động áp dụng Lách bản quyền Đa hình để reup TikTok (y/N)?: ").strip().lower() == 'y'
+                ig.download_url(url, auto_reup=reup)
         elif choice == '0':
             break
         else:

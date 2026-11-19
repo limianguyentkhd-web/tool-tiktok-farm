@@ -10,6 +10,7 @@ import sys
 import json
 import threading
 import time
+from datetime import datetime
 
 if sys.platform == 'win32':
     try:
@@ -727,6 +728,107 @@ def trigger_manual_process():
 
     threading.Thread(target=run_bg, daemon=True).start()
     return jsonify({"status": "ok", "message": "Đã tiếp nhận yêu cầu và bắt đầu xử lý siêu tốc!"})
+
+# ==========================================================
+# CÁC API PHỤC VỤ TẢI VIDEO & REELS INSTAGRAM (INSTAGRAM DOWNLOADER)
+# ==========================================================
+instagram_status = {
+    "is_running": False,
+    "last_result": None,
+    "logs": []
+}
+
+def log_instagram_event(step: str, msg: str):
+    ts = datetime.now().strftime("%H:%M:%S")
+    entry = f"[{ts}] [{step}] {msg}"
+    instagram_status["logs"].append(entry)
+    if len(instagram_status["logs"]) > 100:
+        instagram_status["logs"].pop(0)
+    add_log(f"IG_{step}", msg)
+
+@app.route('/api/instagram/status', methods=['GET'])
+def api_instagram_status():
+    from core.instagram_downloader import COOKIE_TXT, COOKIE_JSON
+    has_cookie = os.path.exists(COOKIE_TXT) and os.path.getsize(COOKIE_TXT) > 50
+    return jsonify({
+        "is_running": instagram_status["is_running"],
+        "last_result": instagram_status["last_result"],
+        "has_cookie": has_cookie,
+        "logs": instagram_status["logs"][-30:]
+    })
+
+@app.route('/api/instagram/cookie/save', methods=['POST'])
+def api_instagram_save_cookie():
+    data = request.json or {}
+    c_str = data.get("cookie_str", "").strip()
+    if not c_str:
+        return jsonify({"status": "error", "message": "Chuỗi cookie trống!"}), 400
+
+    from core.instagram_downloader import InstagramDownloader
+    dl = InstagramDownloader(log_callback=log_instagram_event)
+    ok = dl.save_cookie_string(c_str)
+    if ok:
+        return jsonify({"status": "ok", "message": "Đã lưu thành công Cookie Instagram!"})
+    return jsonify({"status": "error", "message": "Lưu cookie thất bại!"}), 500
+
+@app.route('/api/instagram/login_browser', methods=['POST'])
+def api_instagram_login_browser():
+    def bg_login():
+        from core.instagram_downloader import InstagramDownloader
+        dl = InstagramDownloader(log_callback=log_instagram_event)
+        log_instagram_event("LOGIN", "Đang mở trình duyệt đăng nhập Instagram trên màn hình máy tính...")
+        dl.open_login_window(timeout=180)
+
+    threading.Thread(target=bg_login, daemon=True).start()
+    return jsonify({"status": "ok", "message": "Đã mở cửa sổ đăng nhập Instagram trên màn hình!"})
+
+@app.route('/api/instagram/download', methods=['POST'])
+def api_instagram_download():
+    data = request.json or {}
+    url = data.get("url", "").strip()
+    auto_reup = bool(data.get("auto_reup", True))
+
+    if not url:
+        return jsonify({"status": "error", "message": "Vui lòng nhập link Instagram Reel / Video!"}), 400
+
+    def bg_download():
+        instagram_status["is_running"] = True
+        instagram_status["last_result"] = None
+        try:
+            from core.instagram_downloader import InstagramDownloader
+            dl = InstagramDownloader(log_callback=log_instagram_event)
+            log_instagram_event("START", f"Bắt đầu tải video từ Instagram: {url} (Auto Reup: {auto_reup})")
+            res = dl.download_url(url, auto_reup=auto_reup)
+            instagram_status["last_result"] = res
+            if res and res.get("success"):
+                log_instagram_event("DONE", f"✅ Tải và xử lý hoàn tất! File: {os.path.basename(res['final_video'])}")
+            else:
+                log_instagram_event("ERROR", f"❌ Không thể tải video: {res.get('error') if res else 'Unknown'}")
+        except Exception as ex:
+            log_instagram_event("ERROR", f"Lỗi ngoại lệ: {ex}")
+        finally:
+            instagram_status["is_running"] = False
+
+    threading.Thread(target=bg_download, daemon=True).start()
+    return jsonify({"status": "ok", "message": "Đã bắt đầu tiến trình tải video Instagram ngầm!"})
+
+@app.route('/api/instagram/videos', methods=['GET'])
+def api_instagram_get_videos():
+    """Lấy danh sách các video Instagram đã tải gần đây."""
+    vids = []
+    for d in [RAW_VIDEOS_DIR, VIDEOS_DIR]:
+        if os.path.exists(d):
+            for f in os.listdir(d):
+                if f.lower().startswith("ig_") and f.lower().endswith(".mp4"):
+                    fp = os.path.join(d, f)
+                    vids.append({
+                        "filename": f,
+                        "path": fp,
+                        "size_mb": round(os.path.getsize(fp) / (1024*1024), 2),
+                        "mtime": datetime.fromtimestamp(os.path.getmtime(fp)).strftime("%Y-%m-%d %H:%M:%S")
+                    })
+    vids.sort(key=lambda x: x["mtime"], reverse=True)
+    return jsonify(vids[:20])
 
 if __name__ == "__main__":
     add_log("SYS", "TikTok Farm Studio Web Server đã khởi động tại cổng 5000.")
