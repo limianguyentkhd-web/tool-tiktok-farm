@@ -109,6 +109,9 @@
         <button onclick="switchTab('koc')" id="tabBtn_koc" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
           🎯 Tiếp Cận KOC Booking
         </button>
+        <button onclick="switchTab('login')" id="tabBtn_login" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
+          🔑 Đăng Nhập Nick Mới
+        </button>
         <button onclick="switchTab('video')" id="tabBtn_video" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]">
           🎬 Xử Lý Video & Lách Bản Quyền
         </button>
@@ -684,6 +687,110 @@
       </div>
     </section>
 
+    <!-- TAB 7: Đăng Nhập Tài Khoản Tự Động Vào Máy -->
+    <section id="tab_login" class="tab-content hidden space-y-5">
+      <!-- Header Banner -->
+      <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl p-5 shadow-md flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h3 class="font-bold text-lg text-[#fab387] flex items-center gap-2">
+            <span>🔑</span> Trung Tâm Đăng Nhập Nick Mới Tự Động (Auto-Login Engine)
+          </h3>
+          <p class="text-xs text-[#a6adc8] mt-1">
+            Tự động mở TikTok, gõ Username/Mật khẩu qua AdbIME, tự động đọc mã OTP từ Hotmail qua Playwright headless và chụp màn hình trực tiếp.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="bg-[#a6e3a1]/15 text-[#a6e3a1] border border-[#a6e3a1]/30 px-3 py-1.5 rounded-lg font-semibold">
+            Tự Động Hóa 100% ADB + OTP
+          </span>
+          <span id="loginStatusBadge" class="bg-[#89b4fa]/15 text-[#89b4fa] border border-[#89b4fa]/30 px-3 py-1.5 rounded-lg font-semibold">
+            Sẵn sàng
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Cột Trái: Cấu Hình Đăng Nhập (6 cols) -->
+        <div class="lg:col-span-6 space-y-4">
+          <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl p-5 shadow-md space-y-4">
+            <h4 class="font-bold text-sm text-[#89b4fa] flex items-center gap-2 border-b border-[#313244] pb-2.5">
+              <span>📱</span> Chọn Thiết Bị & Nạp Tài Khoản
+            </h4>
+
+            <div>
+              <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">1. Chọn Thiết Bị Điện Thoại Đăng Nhập:</label>
+              <select id="loginDeviceSelect" onchange="refreshScreenPreview()" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+                <option value="">Đang tải danh sách máy...</option>
+              </select>
+            </div>
+
+            <div class="bg-[#181825] p-3 rounded-lg border border-[#313244] space-y-2">
+              <label class="block text-xs font-bold text-[#f9e2af] flex items-center justify-between">
+                <span>📋 Chọn Nhanh Nick Chưa Dùng Từ Kho Notepad:</span>
+                <button onclick="fetchUnassignedLogins()" class="text-[10px] text-[#89b4fa] hover:underline font-normal">🔄 Làm mới kho</button>
+              </label>
+              <select id="unassignedSelect" onchange="applyUnassignedAccount()" class="w-full bg-[#11111b] border border-[#313244] rounded-lg px-3 py-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#f9e2af]">
+                <option value="">-- Chọn 1 nick từ kho chưa dùng --</option>
+              </select>
+              <span class="text-[10px] text-[#6c7086] block">* Hệ thống tự động điền mật khẩu TikTok & Email vào các ô bên dưới.</span>
+            </div>
+
+            <div class="space-y-3 pt-1">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Username TikTok / ID:</label>
+                  <input type="text" id="loginUsername" placeholder="ví dụ: primrosezide0858" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Mật Khẩu TikTok:</label>
+                  <input type="text" id="loginTiktokPass" placeholder="Mật khẩu TikTok..." class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Email Đăng Ký (Hotmail/Outlook):</label>
+                  <input type="text" id="loginEmail" placeholder="ví dụ: primrosezide0858@hotmail.com" class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-[#cdd6f4] mb-1">Mật Khẩu Email (Lấy OTP):</label>
+                  <input type="text" id="loginPassMail" placeholder="Mật khẩu đọc mail..." class="w-full bg-[#181825] border border-[#313244] rounded-lg px-3 py-2 text-xs text-[#cdd6f4] focus:outline-none focus:border-[#89b4fa]">
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <button onclick="triggerAutoLogin()" class="w-full bg-gradient-to-r from-[#fab387] to-[#f9e2af] hover:opacity-90 text-[#11111b] font-bold py-3 rounded-lg text-xs uppercase tracking-wider transition glow-green active:scale-95 flex items-center justify-center gap-2">
+                <span>🚀</span> Bắt Đầu Tự Động Đăng Nhập Vào Máy
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cột Phải: Live Screen Snapshot Trực Tuyến (6 cols) -->
+        <div class="lg:col-span-6 space-y-4">
+          <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl p-5 shadow-md flex flex-col h-full space-y-3">
+            <div class="flex items-center justify-between border-b border-[#313244] pb-2.5">
+              <h4 class="font-bold text-sm text-[#cdd6f4] flex items-center gap-2">
+                <span>📸</span> Màn Hình Điện Thoại Trực Tiếp (Live Snapshot)
+              </h4>
+              <button onclick="refreshScreenPreview()" class="bg-[#313244] hover:bg-[#45475a] text-[#cdd6f4] px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5">
+                <span>🔄</span> Chụp Ảnh Mới Nhất
+              </button>
+            </div>
+
+            <div class="flex-1 bg-[#11111b] border border-[#313244] rounded-xl flex items-center justify-center p-3 overflow-hidden min-h-[380px]">
+              <img id="loginLiveScreen" src="" alt="Màn hình điện thoại" class="max-h-[380px] rounded-lg shadow-xl object-contain hidden border border-[#313244]">
+              <div id="loginScreenPlaceholder" class="text-center text-[#6c7086] text-xs space-y-2">
+                <div class="text-4xl">📱</div>
+                <div>Chọn máy và bấm <b>Chụp Ảnh Mới Nhất</b> để xem trực quan màn hình điện thoại.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Bottom: Real-Time Terminal Logs -->
     <div class="bg-[#1e1e2e] border border-[#313244] rounded-xl overflow-hidden shadow-lg flex flex-col flex-1 min-h-[260px]">
       <div class="bg-[#181825] px-4 py-2.5 border-b border-[#313244] flex items-center justify-between">
@@ -754,6 +861,7 @@
         devices = await res.json();
         renderTable(devices);
         populateKocDeviceDropdown(devices);
+        populateLoginDeviceDropdown(devices);
         document.getElementById("metricTotal").innerText = `${devices.length} Máy`;
         document.getElementById("metricReady").innerText = `${devices.filter(d => !d.status.includes('Lỗi')).length} Sẵn Sàng`;
         const totalPosts = devices.reduce((sum, d) => sum + (parseInt(d.total_posts) || 0), 0);
@@ -1078,11 +1186,125 @@
       fetchKocHistory();
     }
 
+    // ===== BỔ SUNG: AUTO-LOGIN MÁY MỚI & NICK NOTEPAD =====
+    let unassignedAccountsList = [];
+
+    function populateLoginDeviceDropdown(devList) {
+      const sel = document.getElementById("loginDeviceSelect");
+      if (!sel) return;
+      sel.innerHTML = "";
+      devList.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d.serial;
+        const nickDisplay = d.nickname ? `${d.nickname} (@${d.username})` : `@${d.username}`;
+        opt.innerText = `[${d.box_name}] ${nickDisplay} - (${d.serial.slice(-8)})`;
+        sel.appendChild(opt);
+      });
+      if (devList.length > 0) {
+        refreshScreenPreview();
+      }
+    }
+
+    async function fetchUnassignedLogins() {
+      try {
+        const res = await fetch("/api/login/unassigned");
+        unassignedAccountsList = await res.json();
+        const sel = document.getElementById("unassignedSelect");
+        if (!sel) return;
+        sel.innerHTML = '<option value="">-- Chọn 1 nick từ kho chưa dùng --</option>';
+        unassignedAccountsList.forEach((acc, idx) => {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.innerText = `[#${acc.stt || idx+1}] ${acc.username} | ${acc.email} (${acc.type || 'Hotmail'})`;
+          sel.appendChild(opt);
+        });
+      } catch (e) {
+        console.error("Lỗi đọc kho unassigned:", e);
+      }
+    }
+
+    function applyUnassignedAccount() {
+      const sel = document.getElementById("unassignedSelect");
+      const idx = sel.value;
+      if (idx === "" || !unassignedAccountsList[idx]) return;
+      const acc = unassignedAccountsList[idx];
+      document.getElementById("loginUsername").value = acc.username || "";
+      document.getElementById("loginTiktokPass").value = acc.tiktok_pass || "";
+      document.getElementById("loginEmail").value = acc.email || "";
+      document.getElementById("loginPassMail").value = acc.pass_mail || "";
+      showToast(`Đã nạp thông tin nick #${acc.stt}: @${acc.username}`, "📋");
+    }
+
+    async function refreshScreenPreview() {
+      const sel = document.getElementById("loginDeviceSelect");
+      if (!sel || !sel.value) return;
+      const serial = sel.value;
+      const img = document.getElementById("loginLiveScreen");
+      const placeholder = document.getElementById("loginScreenPlaceholder");
+      try {
+        const timestamp = new Date().getTime();
+        img.src = `/api/login/screen/${serial}?t=${timestamp}`;
+        img.onload = () => {
+          img.classList.remove("hidden");
+          if (placeholder) placeholder.classList.add("hidden");
+        };
+      } catch (e) {}
+    }
+
+    async function triggerAutoLogin() {
+      const serial = document.getElementById("loginDeviceSelect").value;
+      const u = document.getElementById("loginUsername").value.trim();
+      const p = document.getElementById("loginTiktokPass").value.trim();
+      const em = document.getElementById("loginEmail").value.trim();
+      const pm = document.getElementById("loginPassMail").value.trim();
+
+      if (!serial) {
+        showToast("Vui lòng chọn thiết bị!", "⚠️");
+        return;
+      }
+      if (!u && !em) {
+        showToast("Vui lòng nhập Username hoặc Email!", "⚠️");
+        return;
+      }
+
+      const payload = {
+        serial: serial,
+        username: u,
+        tiktok_pass: p,
+        email: em,
+        pass_mail: pm
+      };
+
+      showToast(`Bắt đầu đăng nhập tự động vào máy ${serial.slice(-6)}...`, "🚀");
+      const res = await apiCall("/api/login/start", "POST", payload);
+      pollLoginStatus();
+    }
+
+    async function pollLoginStatus() {
+      try {
+        const res = await fetch("/api/login/status");
+        const json = await res.json();
+        const badge = document.getElementById("loginStatusBadge");
+        if (badge) {
+          if (json.running) {
+            badge.innerText = `Đang đăng nhập (${json.current_serial?.slice(-6) || ''})`;
+            badge.className = "bg-[#fab387]/20 text-[#fab387] border border-[#fab387]/40 px-3 py-1.5 rounded-lg font-semibold animate-pulse";
+            setTimeout(refreshScreenPreview, 3000);
+            setTimeout(pollLoginStatus, 4000);
+          } else {
+            badge.innerText = "Sẵn sàng";
+            badge.className = "bg-[#89b4fa]/15 text-[#89b4fa] border border-[#89b4fa]/30 px-3 py-1.5 rounded-lg font-semibold";
+          }
+        }
+      } catch (e) {}
+    }
+
     window.onload = () => {
       fetchLiveDevices();
       loadSettings();
       fetchLogs();
       fetchKocHistory();
+      fetchUnassignedLogins();
       setInterval(fetchLogs, 3000);
       setInterval(fetchKocStatus, 5000);
     };

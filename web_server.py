@@ -34,6 +34,7 @@ from core.video_processor import VideoProcessor
 from core.autonomous_worker import AutonomousDeviceWorker
 from core.koc_outreach_worker import koc_worker
 from core.root_auditor import scan_all_devices_root
+from core.auto_login_engine import auto_login_engine
 import run_farm_stream
 
 app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates"))
@@ -60,6 +61,7 @@ def add_log(tag: str, msg: str):
         logs_buffer.pop(0)
 
 koc_worker.log_callback = add_log
+auto_login_engine.log_callback = add_log
 farm_stream_thread = None
 farm_stream_running = False
 
@@ -440,6 +442,63 @@ def koc_stop():
     ok, msg = koc_worker.stop_outreach()
     add_log("KOC", "⏹ Đã dừng chiến dịch tiếp cận KOC.")
     return jsonify({"status": "ok", "message": msg})
+
+# =========================================================================
+# AUTO LOGIN NEW ACCOUNTS ENDPOINTS
+# =========================================================================
+@app.route("/api/login/unassigned", methods=["GET"])
+def get_unassigned():
+    """Lấy danh sách các nick chưa đăng nhập từ kho notepad (parsed_7_clones_hotmail.json)."""
+    accounts = auto_login_engine.get_unassigned_accounts()
+    return jsonify(accounts)
+
+@app.route("/api/login/screen/<serial>", methods=["GET"])
+def get_device_screen(serial):
+    """Chụp ảnh màn hình điện thoại theo thời gian thực và trả về stream ảnh PNG."""
+    img_path = auto_login_engine.capture_screen(serial)
+    if img_path and os.path.exists(img_path):
+        return send_from_directory(os.path.dirname(img_path), os.path.basename(img_path), mimetype="image/png")
+    return jsonify({"status": "error", "message": "Không chụp được ảnh màn hình"}), 404
+
+@app.route("/api/login/status", methods=["GET"])
+def get_login_status():
+    return jsonify({
+        "running": auto_login_engine.is_running,
+        "current_serial": auto_login_engine.current_serial,
+        "current_account": auto_login_engine.current_account,
+        "status_message": auto_login_engine.status_message
+    })
+
+@app.route("/api/login/start", methods=["POST"])
+def start_auto_login():
+    """Kích hoạt tiến trình tự động đăng nhập nick vào máy chỉ định."""
+    if auto_login_engine.is_running:
+        return jsonify({"status": "warn", "message": "Tiến trình đăng nhập đang chạy trên một máy khác!"})
+
+    data = request.json or {}
+    serial = data.get("serial")
+    if not serial:
+        return jsonify({"status": "error", "message": "Chưa chọn thiết bị"}), 400
+
+    account_info = {
+        "username": data.get("username", "").strip(),
+        "tiktok_pass": data.get("tiktok_pass", "").strip(),
+        "email": data.get("email", "").strip(),
+        "pass_mail": data.get("pass_mail", "").strip()
+    }
+    if not account_info["username"] and not account_info["email"]:
+        return jsonify({"status": "error", "message": "Thiếu username hoặc email"}), 400
+
+    def _login_thread():
+        add_log("LOGIN", f"🚀 Kích hoạt quy trình đăng nhập tự động cho máy {serial}: {account_info['username'] or account_info['email']}")
+        ok, msg = auto_login_engine.execute_login(serial, account_info)
+        if ok:
+            add_log("LOGIN", f"✅ THÀNH CÔNG: {msg}")
+        else:
+            add_log("LOGIN", f"⚠️ THẤT BẠI: {msg}")
+
+    threading.Thread(target=_login_thread, daemon=True).start()
+    return jsonify({"status": "ok", "message": "Đã bắt đầu tiến trình đăng nhập tự động. Xem tiến độ trong console và màn hình live!"})
 
 @app.route("/api/logs", methods=["GET"])
 def get_logs():
