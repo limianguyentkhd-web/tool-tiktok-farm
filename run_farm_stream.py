@@ -30,6 +30,9 @@ if hasattr(sys.stdout, 'reconfigure'):
 if hasattr(sys.stderr, 'reconfigure'):
     sys.stderr.reconfigure(encoding='utf-8')
 
+import imageio_ffmpeg
+FFMPEG_EXE = imageio_ffmpeg.get_ffmpeg_exe()
+
 BASE_DIR = r"d:\TOOL TIKTOK"
 RAW_DIR = os.path.join(BASE_DIR, "raw_videos")
 PROCESSED_DIR = os.path.join(BASE_DIR, "videos", "processed")
@@ -112,24 +115,85 @@ def download_one_short(channel_url: str, downloaded_ids: set, target_raw_dir: st
     return None
 
 def render_nvenc_reup(input_path: str, output_path: str) -> bool:
-    cmd = [
-        "ffmpeg", "-y",
-        "-ss", "0.2",
+    """
+    HỆ THỐNG RENDER ĐA HÌNH NGẪU NHIÊN CHỐNG QUÉT CONTENT ID 2026:
+    Tự động sinh ngẫu nhiên các thông số lách bản quyền cho từng video:
+    - Cắt frame đầu: random 0.15s - 0.35s
+    - Cắt xén viền (crop): random 2.5% - 5.5%
+    - Tốc độ hình ảnh & âm thanh: random 1.018x - 1.038x
+    - Màu sắc Color Grading: Contrast 1.02-1.05, Brightness -0.01 đến +0.02, Saturation 1.03-1.07
+    - Bộ lọc âm thanh EQ: Tần số ngẫu nhiên 850Hz - 1350Hz
+    - Bộ lọc độ sắc nét vi mô: unsharp filter làm sai lệch hash điểm ảnh
+    - Bitrate jitter ngẫu nhiên: 4200k - 4850k
+    - Xóa 100% metadata gốc (-map_metadata -1)
+    - Tự động fallback CPU ultrafast nếu GPU bận phiên
+    """
+    start_cut = round(random.uniform(0.15, 0.35), 2)
+    crop_factor = round(random.uniform(0.945, 0.975), 3)
+    speed = round(random.uniform(1.018, 1.038), 3)
+    contrast = round(random.uniform(1.02, 1.05), 2)
+    brightness = round(random.uniform(-0.01, 0.02), 2)
+    saturation = round(random.uniform(1.03, 1.07), 2)
+    eq_freq = random.choice([850, 950, 1050, 1150, 1250, 1350])
+    eq_gain = round(random.uniform(1.1, 1.4), 1)
+    bitrate = random.randint(4200, 4850)
+
+    vf_chain = [
+        f"crop=in_w*{crop_factor}:in_h*{crop_factor}",
+        "scale=1080:1920:flags=lanczos",
+        f"setpts=PTS/{speed}",
+        f"eq=contrast={contrast}:brightness={brightness}:saturation={saturation}",
+        "unsharp=3:3:0.4:3:3:0.0"
+    ]
+    vf_str = ",".join(vf_chain)
+
+    af_chain = [
+        f"atempo={speed}",
+        f"equalizer=f={eq_freq}:t=q:w=1.2:g={eq_gain}"
+    ]
+    af_str = ",".join(af_chain)
+
+    # 1. Thử render bằng NVIDIA NVENC trước
+    cmd_nvenc = [
+        FFMPEG_EXE, "-y",
+        "-ss", str(start_cut),
         "-i", input_path,
-        "-vf", "crop=in_w*0.97:in_h*0.97,scale=1080:1920:flags=lanczos,setpts=PTS/1.02",
-        "-af", "atempo=1.02,equalizer=f=1000:t=q:w=1:g=1.2",
+        "-vf", vf_str,
+        "-af", af_str,
         "-c:v", "h264_nvenc",
         "-preset", "p4",
-        "-b:v", "4500k",
-        "-maxrate", "6000k",
-        "-bufsize", "8000k",
+        "-b:v", f"{bitrate}k",
+        "-maxrate", f"{bitrate + 1500}k",
+        "-bufsize", f"{bitrate * 2}k",
         "-c:a", "aac",
         "-b:a", "192k",
         "-map_metadata", "-1",
         output_path
     ]
     try:
-        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        res = subprocess.run(cmd_nvenc, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        if res.returncode == 0 and os.path.exists(output_path):
+            return True
+    except Exception:
+        pass
+
+    # 2. Fallback sang CPU ultrafast nếu GPU bận phiên
+    cmd_cpu = [
+        FFMPEG_EXE, "-y",
+        "-ss", str(start_cut),
+        "-i", input_path,
+        "-vf", vf_str,
+        "-af", af_str,
+        "-c:v", "libx264",
+        "-preset", "ultrafast",
+        "-crf", "22",
+        "-c:a", "aac",
+        "-b:a", "192k",
+        "-map_metadata", "-1",
+        output_path
+    ]
+    try:
+        res = subprocess.run(cmd_cpu, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         return res.returncode == 0 and os.path.exists(output_path)
     except Exception as e:
         print(f"[-] Lỗi render: {e}")
