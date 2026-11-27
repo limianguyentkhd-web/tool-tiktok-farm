@@ -58,6 +58,14 @@ workers = {}          # serial -> AutonomousDeviceWorker
 worker_threads = {}   # serial -> threading.Thread
 running_threads = []
 _workers_lock = threading.Lock()   # bảo vệ workers + worker_threads
+_reconcile_lock = threading.Lock() # chống gọi lặp đối soát (idempotency)
+_reconcile_running = False
+
+def is_device_busy(serial: str) -> bool:
+    """Kiểm tra máy có đang chạy worker đăng bài hoặc warmup không."""
+    with _workers_lock:
+        t = worker_threads.get(serial)
+        return bool(t and t.is_alive())
 
 # Whitelist field được phép chỉnh qua /api/profiles/save (không bao gồm credential/session)
 EDITABLE_PROFILE_FIELDS = {
@@ -459,19 +467,41 @@ def root_live_scan():
 @app.route("/api/action/reconcile_jobs", methods=["GET", "POST"])
 def api_reconcile_jobs():
     """Xem danh sách hoặc kích hoạt đối soát lại các job đang ở trạng thái pending_verification."""
-    from core.post_reconciler import PostReconciler
-    reconciler = PostReconciler(
-        device_mgr=device_mgr,
-        account_mgr=account_mgr,
-        log_callback=lambda tag, msg: add_log(tag, msg)
-    )
+    global _reconcile_running
     if request.method == "POST":
-        add_log("RECONCILE", "🔄 Bắt đầu tiến trình đối soát tự động cho các job pending_verification...")
-        summary = reconciler.reconcile_all_pending()
-        return jsonify({"status": "ok", "summary": summary})
+        with _reconcile_lock:
+            if _reconcile_running:
+                return jsonify({"status": "warn", "message": "Tiến trình đối soát đang chạy ngầm, vui lòng đợi!"}), 409
+            _reconcile_running = True
+
+        def _bg_reconcile():
+            global _reconcile_running
+            try:
+                from core.post_reconciler import PostReconciler
+                reconciler = PostReconciler(
+                    device_mgr=device_mgr,
+                    account_mgr=account_mgr,
+                    log_callback=lambda tag, msg: add_log(tag, msg),
+                    is_busy_callback=is_device_busy
+                )
+                add_log("RECONCILE", "🔄 Bắt đầu tiến trình đối soát tự động cho các job pending_verification...")
+                reconciler.reconcile_all_pending()
+            except Exception as ex:
+                add_log("RECONCILE", f"❌ Lỗi khi chạy đối soát: {ex}")
+            finally:
+                with _reconcile_lock:
+                    _reconcile_running = False
+
+        threading.Thread(target=_bg_reconcile, daemon=True).start()
+        return jsonify({"status": "ok", "message": "Đã kích hoạt tiến trình đối soát ngầm."})
 
     pending = account_mgr.get_pending_post_jobs()
-    return jsonify({"status": "ok", "total_pending": len(pending), "pending_jobs": pending})
+    return jsonify({
+        "status": "ok",
+        "running": _reconcile_running,
+        "total_pending": len(pending),
+        "pending_jobs": pending
+    })
 
 
 @app.route("/api/action/run_farm_stream", methods=["POST"])

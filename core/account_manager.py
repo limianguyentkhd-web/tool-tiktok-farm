@@ -160,7 +160,12 @@ class AccountProfileManager:
                 os.fsync(f.fileno())
 
     def get_post_jobs(self) -> Dict[str, Dict]:
-        """Đọc và trả về trạng thái mới nhất của tất cả job_id từ audit file."""
+        """Đọc và trả về trạng thái mới nhất của tất cả job_id từ audit file.
+        
+        Vì audit_results/post_jobs.jsonl là append-only, một job có thể có nhiều
+        dòng (prepared -> submit_attempted -> pending_verification -> posted/failed).
+        Hàm này gộp theo job_id và đảm bảo lấy trạng thái sau cùng chính xác.
+        """
         with self._lock:
             if not os.path.exists(POST_AUDIT_FILE):
                 return {}
@@ -174,8 +179,16 @@ class AccountProfileManager:
                         try:
                             record = json.loads(line)
                             jid = record.get("job_id")
-                            if jid:
+                            if not jid:
+                                continue
+                            if jid not in jobs:
                                 jobs[jid] = record
+                            else:
+                                # So sánh timestamp/verified_at/reconciled_at để chọn trạng thái mới nhất
+                                prev_time = jobs[jid].get("reconciled_at") or jobs[jid].get("verified_at") or jobs[jid].get("submitted_at") or jobs[jid].get("timestamp", "")
+                                curr_time = record.get("reconciled_at") or record.get("verified_at") or record.get("submitted_at") or record.get("timestamp", "")
+                                if curr_time >= prev_time:
+                                    jobs[jid] = record
                         except json.JSONDecodeError:
                             continue
             except OSError as e:
@@ -183,7 +196,7 @@ class AccountProfileManager:
             return jobs
 
     def get_pending_post_jobs(self) -> List[Dict]:
-        """Trả về danh sách các job đang ở trạng thái pending_verification."""
+        """Trả về danh sách các job có trạng thái mới nhất là pending_verification."""
         jobs = self.get_post_jobs()
         return [j for j in jobs.values() if j.get("status") == "pending_verification"]
 

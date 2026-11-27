@@ -125,6 +125,12 @@ class TestPostReconciler(unittest.TestCase):
             summary = reconciler.reconcile_all_pending()
             self.assertIn("total", summary)
             self.assertEqual(summary["total"], len(am.get_pending_post_jobs()))
+
+            # Test device_busy callback
+            busy_reconciler = PostReconciler(dm, am, is_busy_callback=lambda s: True)
+            mock_job = {"job_id": "test_busy", "serial": "dev001", "status": "pending_verification"}
+            res = busy_reconciler.reconcile_job(mock_job)
+            self.assertEqual(res, "device_busy")
         finally:
             import shutil
             shutil.rmtree(test_dir, ignore_errors=True)
