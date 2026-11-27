@@ -15,6 +15,7 @@ from datetime import datetime
 
 from .device_manager import DeviceManager
 from .account_manager import AccountProfileManager
+from .video_registry import VideoRegistry
 
 
 class PostReconciler:
@@ -28,6 +29,7 @@ class PostReconciler:
     ):
         self.dm = device_mgr
         self.am = account_mgr
+        self.vr = VideoRegistry()
         self.log_callback = log_callback or (lambda tag, msg: print(f"[{tag}] {msg}"))
         self.is_busy_callback = is_busy_callback
         self.timeout_seconds = timeout_seconds
@@ -104,6 +106,8 @@ class PostReconciler:
         )
         is_on_composer = any(marker in ui_text for marker in composer_markers)
 
+        sha = job.get("video_sha256") or job.get("video_hash", "")
+
         # 6. Kiểm tra dấu hiệu lỗi rõ ràng
         failures = (
             "network error", "try again", "checkpoint", "captcha",
@@ -112,11 +116,14 @@ class PostReconciler:
         )
         if any(marker in ui_text for marker in failures):
             self.log("RECONCILE", f"❌ Phát hiện lỗi trên UI cho job {job_id}. Chuyển sang 'failed'.")
+            archive_path = self._archive_video(video_path, "failed", job_id)
             job["status"] = "failed"
             job["reconciled_at"] = self._now()
             job["reconcile_shot"] = shot_path
-            job["archive_path"] = self._archive_video(video_path, "failed", job_id)
+            job["archive_path"] = archive_path
             self.am.record_post_job(job)
+            if sha:
+                self.vr.mark_failed(sha, job_id, archive_path=archive_path, note="Failed UI check in reconcile")
             self.am.update_status(serial, "Đăng thất bại", note="Xác nhận thất bại qua đối soát Profile")
             return "failed"
 
@@ -139,11 +146,14 @@ class PostReconciler:
 
         if not is_on_composer and is_on_profile and has_grid_signal and user_matched:
             self.log("RECONCILE", f"✅ Đã xác thực trên Profile của @{expected_user}: video đã lên grid cho job {job_id}! Chuyển sang 'posted'.")
+            archive_path = self._archive_video(video_path, "posted", job_id)
             job["status"] = "posted"
             job["reconciled_at"] = self._now()
             job["reconcile_shot"] = shot_path
-            job["archive_path"] = self._archive_video(video_path, "posted", job_id)
+            job["archive_path"] = archive_path
             self.am.record_post_job(job)
+            if sha:
+                self.vr.mark_posted(sha, job_id, archive_path=archive_path, note="Reconciled confirmed posted")
             self.am.update_post_success(serial, job.get("video_filename", ""), "")
             return "posted"
 
@@ -153,12 +163,15 @@ class PostReconciler:
             elapsed = (datetime.now() - submitted_dt).total_seconds()
             if elapsed > self.timeout_seconds:
                 self.log("RECONCILE", f"⏱️ Job {job_id} đã quá hạn đối soát ({elapsed:.0f}s > {self.timeout_seconds}s). Đánh dấu 'failed'.")
+                archive_path = self._archive_video(video_path, "failed", job_id)
                 job["status"] = "failed"
                 job["reconciled_at"] = self._now()
                 job["reconcile_shot"] = shot_path
                 job["note"] = f"Quá hạn đối soát {int(elapsed/60)} phút không xuất hiện trên Profile"
-                job["archive_path"] = self._archive_video(video_path, "failed", job_id)
+                job["archive_path"] = archive_path
                 self.am.record_post_job(job)
+                if sha:
+                    self.vr.mark_failed(sha, job_id, archive_path=archive_path, note=f"Reconcile timeout {int(elapsed/60)}m")
                 self.am.update_status(serial, "Đăng thất bại", note="Quá hạn đối soát")
                 return "failed"
         except Exception:

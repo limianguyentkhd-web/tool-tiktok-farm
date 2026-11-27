@@ -25,6 +25,7 @@ from .ai_vision_agent import VisionAIAgent
 from .telegram_notifier import TelegramNotifier
 from .video_processor import VideoProcessor
 from .account_manager import AccountProfileManager
+from .video_registry import VideoRegistry
 
 
 class AutonomousDeviceWorker:
@@ -48,6 +49,7 @@ class AutonomousDeviceWorker:
         self.tg = telegram_notifier
         self.vp = video_proc
         self.am = account_mgr
+        self.vr = VideoRegistry()
         self.log_callback = log_callback or (lambda s, m: print(f"[{s}] {m}"))
         # Event là nguồn trạng thái duy nhất — không giữ _stop_flag riêng
         self._stop_event = threading.Event()
@@ -166,26 +168,25 @@ class AutonomousDeviceWorker:
         niche = self.profile.get("topic", "Tổng hợp")
         os.makedirs(folder, exist_ok=True)
 
-        # 1. Tìm video sẵn có
-        ready_videos = [
-            os.path.join(folder, f) for f in os.listdir(folder)
-            if f.lower().endswith(".mp4") and not f.startswith("raw_")
-        ]
-
         target_video = ""
         video_title = ""
         job = None
+        job_id = uuid.uuid4().hex[:12]
+        content_hash = ""
 
         # ── Safe cancellation point A: trước khi tải/render ──────────────
         if self._stopped:
             return self._post_cancelled("Point A: trước tải video")
 
-        if ready_videos:
-            target_video = ready_videos[0]
+        # 1. Tìm và đặt trước (reserve) duy nhất 1 video chưa từng đăng qua SQLite Registry
+        reservation = self.vr.reserve_unposted_video(folder, self.profile.get("username", ""), self.serial, job_id)
+
+        if reservation:
+            target_video, content_hash = reservation
             video_title = os.path.splitext(os.path.basename(target_video))[0].replace("_", " ")
-            self.log(f"📦 Tìm thấy video sẵn có trong kho: {os.path.basename(target_video)}")
+            self.log(f"📦 Đã đặt trước (reserve) video từ kho: {os.path.basename(target_video)} [hash: {content_hash[:8]}...]")
         elif source_url:
-            self.log(f"🌐 Kho hết video, đang cào video từ kênh nguồn gán riêng: {source_url}...")
+            self.log(f"🌐 Kho hết video chưa đăng, đang cào video từ kênh nguồn gán riêng: {source_url}...")
             dl_res = self.vp.download_video(source_url)
             if dl_res:
                 raw_path, raw_title = dl_res
@@ -193,8 +194,13 @@ class AutonomousDeviceWorker:
                 out_path = os.path.join(folder, f"reup_{int(time.time())}.mp4")
                 self.log("✂️ Đang áp dụng bộ lọc lách bản quyền (Anti-detection)...")
                 if self.vp.anti_detect_render(raw_path, out_path, hflip=True):
-                    target_video = out_path
-                    self.log("✅ Lách bản quyền thành công!")
+                    reservation = self.vr.reserve_unposted_video(folder, self.profile.get("username", ""), self.serial, job_id)
+                    if reservation:
+                        target_video, content_hash = reservation
+                    else:
+                        target_video = out_path
+                        content_hash = self.vr.calculate_sha256(out_path)
+                    self.log(f"✅ Lách bản quyền thành công: {os.path.basename(target_video)}")
                 else:
                     self.log("❌ Lỗi render FFmpeg.")
                     return False
@@ -202,11 +208,11 @@ class AutonomousDeviceWorker:
                 self.log(f"❌ Không tải được video từ link nguồn: {source_url}")
                 return False
         else:
-            self.log("⚠️ Không có video trong kho và chưa cài đặt link kênh nguồn cho nick này.")
+            self.log("⚠️ Không có video chưa đăng trong kho và chưa cài đặt link kênh nguồn cho nick này.")
             self.am.update_status(self.serial, "Thiếu video")
             return False
 
-        job = self._new_post_job(target_video, video_title, niche)
+        job = self._new_post_job(target_video, video_title, niche, job_id, content_hash)
         self.am.record_post_job(job)
 
         # ── Safe cancellation point B: trước khi push vào máy ───────────
@@ -215,6 +221,7 @@ class AutonomousDeviceWorker:
 
         # 2. Đẩy video sang điện thoại
         self.am.update_status(self.serial, "Đang nạp video vào máy")
+        self.vr.mark_uploading(content_hash, job_id, note="Bắt đầu nạp video vào Camera Android")
         remote_filename = f"vid_{int(time.time())}.mp4"
         remote_path = f"/sdcard/DCIM/Camera/{remote_filename}"
         self.log(f"📲 Đang nạp video sang thư mục Camera: {remote_path}...")
@@ -311,18 +318,23 @@ class AutonomousDeviceWorker:
             self.am.record_post_job(job)
 
             if verification == "failed":
-                job["archive_path"] = self._archive_video(target_video, folder, "failed", job["job_id"])
+                archive_path = self._archive_video(target_video, folder, "failed", job["job_id"])
+                job["archive_path"] = archive_path
                 self.am.record_post_job(job)
+                self.vr.mark_failed(content_hash, job["job_id"], archive_path=archive_path, note="Failed UI check")
                 self.am.update_status(self.serial, "Đăng thất bại", note="Xem audit trail và ảnh đối soát")
                 return False
             if verification != "posted":
+                self.vr.mark_stale_pending(content_hash, job["job_id"], note="Pending verification")
                 self.am.update_status(self.serial, "Đang chờ xác minh kết quả")
                 self.log("⚠️ Đã gửi bài nhưng chưa đủ bằng chứng xác nhận; giữ video để đối soát.")
                 return True
 
-            self.am.update_post_success(self.serial, video_title, source_url)
-            job["archive_path"] = self._archive_video(target_video, folder, "posted", job["job_id"])
+            archive_path = self._archive_video(target_video, folder, "posted", job["job_id"])
+            job["archive_path"] = archive_path
             self.am.record_post_job(job)
+            self.vr.mark_posted(content_hash, job["job_id"], archive_path=archive_path, note="Confirmed posted")
+            self.am.update_post_success(self.serial, video_title, source_url)
             self.log(f"🎉 ĐĂNG THÀNH CÔNG VIDEO: {video_title}!")
 
             # Báo cáo Telegram
@@ -370,17 +382,19 @@ class AutonomousDeviceWorker:
                 digest.update(chunk)
         return digest.hexdigest()
 
-    def _new_post_job(self, video_path: str, video_title: str, niche: str) -> Dict:
+    def _new_post_job(self, video_path: str, video_title: str, niche: str, job_id: str = "", content_hash: str = "") -> Dict:
+        jid = job_id or uuid.uuid4().hex[:12]
+        h = content_hash or self.vr.calculate_sha256(video_path)
         return {
-            "job_id": uuid.uuid4().hex[:12],
+            "job_id": jid,
             "timestamp": self._now(),
             "serial": self.serial,
             "username": self.profile.get("username", ""),
             "video_filename": os.path.basename(video_path),
             "video_path": os.path.abspath(video_path),
-            "video_md5": self._file_md5(video_path),
+            "video_sha256": h,
             "caption": f"{video_title} #{niche.replace(' ', '')}",
-            "status": "prepared",
+            "status": "reserved",
         }
 
     def _archive_video(self, source: str, folder: str, state: str, job_id: str) -> str:

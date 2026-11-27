@@ -136,6 +136,77 @@ class TestPostReconciler(unittest.TestCase):
             shutil.rmtree(test_dir, ignore_errors=True)
 
 
+class TestVideoRegistry(unittest.TestCase):
+    """Kiểm tra SQLite VideoRegistry: BEGIN IMMEDIATE, WAL mode, lock, deduplication và video_events."""
+
+    def setUp(self):
+        self.test_dir = tempfile.mkdtemp()
+        self.db_path = os.path.join(self.test_dir, "test_farm_videos.db")
+        self.videos_dir = os.path.join(self.test_dir, "videos")
+        os.makedirs(self.videos_dir, exist_ok=True)
+        # Tạo 1 file video test
+        self.sample_video = os.path.join(self.videos_dir, "sample.mp4")
+        with open(self.sample_video, "wb") as f:
+            f.write(b"video content for test" * 100)
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.test_dir, ignore_errors=True)
+
+    def test_reservation_and_locking(self):
+        from core.video_registry import VideoRegistry
+        vr = VideoRegistry(self.db_path)
+
+        # 1. Lần đầu reserve -> thành công
+        res = vr.reserve_unposted_video(self.videos_dir, "user1", "serial01", "job_1")
+        self.assertIsNotNone(res)
+        vpath, vhash = res
+        self.assertEqual(vpath, self.sample_video)
+
+        # 2. Lần thứ 2 cố tình reserve cùng thư mục/file -> phải trả về None (đã bị lock/reserve)
+        res2 = vr.reserve_unposted_video(self.videos_dir, "user2", "serial02", "job_2")
+        self.assertIsNone(res2)
+
+        # 3. Transition: reserved -> uploading -> posted
+        self.assertTrue(vr.mark_uploading(vhash, "job_1"))
+        st = vr.get_status(vhash)
+        self.assertEqual(st["status"], "uploading")
+
+        self.assertTrue(vr.mark_posted(vhash, "job_1", archive_path="/path/to/archive.mp4"))
+        st_posted = vr.get_status(vhash)
+        self.assertEqual(st_posted["status"], "posted")
+
+        # 4. Kiểm tra lịch sử video_events
+        with vr._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT from_status, to_status FROM video_events WHERE content_hash = ? ORDER BY id ASC", (vhash,))
+            events = cursor.fetchall()
+            # Sự kiện 1: NULL -> reserved; Sự kiện 2: reserved -> uploading; Sự kiện 3: uploading -> posted
+            self.assertEqual(len(events), 3)
+            self.assertEqual(events[0]["to_status"], "reserved")
+            self.assertEqual(events[1]["to_status"], "uploading")
+            self.assertEqual(events[2]["to_status"], "posted")
+
+        # 5. Kiểm tra CHECK constraint: trạng thái lạ phải bị chặn
+        with self.assertRaises(ValueError):
+            vr.transition_status(vhash, "trang_thai_la")
+
+    def test_stale_and_failed_not_auto_picked(self):
+        from core.video_registry import VideoRegistry
+        vr = VideoRegistry(self.db_path)
+
+        # Reserve rồi chuyển thành failed
+        res = vr.reserve_unposted_video(self.videos_dir, "user1", "serial01", "job_fail")
+        self.assertIsNotNone(res)
+        _, vhash = res
+        vr.mark_failed(vhash, "job_fail", note="Xác nhận lỗi kiểm duyệt")
+
+        # Quét lại thư mục: file failed TUYỆT ĐỐI không được tự động pick lại
+        res_after_fail = vr.reserve_unposted_video(self.videos_dir, "user1", "serial01", "job_retry")
+        self.assertIsNone(res_after_fail)
+
+
+
 
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromModule(sys.modules[__name__])
