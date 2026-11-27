@@ -52,6 +52,9 @@ cookies.txt
 *.cookie
 tai_khoan_farm.json
 danh_sach_nick_tiktok.xlsx
+parsed_*.json
+full_reconciled_multi_accounts.json
+credentials_input.txt
 
 # Proxy list
 proxies.txt

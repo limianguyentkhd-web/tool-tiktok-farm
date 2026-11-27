@@ -57,6 +57,17 @@ logs_buffer = []
 workers = {}
 running_threads = []
 
+# Only return operational metadata to the dashboard.  Account credentials,
+# mail addresses, proxy details, recovery data, and sessions must remain local.
+PUBLIC_PROFILE_FIELDS = {
+    "serial", "box_name", "username", "nickname", "topic", "niche",
+    "video_folder", "source_channel_url", "total_posts", "total_posted",
+    "last_posted_at", "last_video_title", "status", "note",
+}
+
+def public_profile(profile):
+    return {key: profile[key] for key in PUBLIC_PROFILE_FIELDS if key in profile}
+
 def add_log(tag: str, msg: str):
     timestamp = time.strftime("%H:%M:%S")
     entry = {"time": timestamp, "tag": tag, "msg": str(msg)}
@@ -87,8 +98,6 @@ def get_devices():
                 "box_name": acc.get("box_name", "Thiết Bị Farm"),
                 "username": acc.get("username", "Chưa gán"),
                 "nickname": acc.get("nickname", ""),
-                "proxy": acc.get("proxy", ""),
-                "login_email": acc.get("login_email", ""),
                 "topic": acc.get("topic") or acc.get("niche", "Chưa gán"),
                 "source_channel_url": acc.get("source_channel_url", ""),
                 "video_folder": acc.get("video_folder", "videos"),
@@ -110,8 +119,6 @@ def get_devices():
             "box_name": acc.get("box_name", dev["model"]),
             "username": acc.get("username", "Chưa gán"),
             "nickname": acc.get("nickname", ""),
-            "proxy": acc.get("proxy", ""),
-            "login_email": acc.get("login_email", ""),
             "topic": acc.get("topic") or acc.get("niche", "Chưa gán"),
             "source_channel_url": acc.get("source_channel_url", ""),
             "video_folder": acc.get("video_folder", "videos"),
@@ -127,19 +134,8 @@ def get_devices():
 
 @app.route("/api/profiles", methods=["GET"])
 def get_profiles():
-    """Trả danh sách profiles đã được lọc — không bao gồm password, cookie, 2FA, proxy thật."""
-    SENSITIVE_FIELDS = {"login_pass", "recovery_pass", "two_fa", "cookie", "cookies",
-                        "proxy", "proxy_user", "proxy_pass", "session_token", "access_token"}
-    safe_accounts = []
-    for acc in account_mgr.accounts:
-        safe_acc = {}
-        for k, v in acc.items():
-            if k in SENSITIVE_FIELDS:
-                safe_acc[k] = "***"
-            else:
-                safe_acc[k] = v
-        safe_accounts.append(safe_acc)
-    return jsonify(safe_accounts)
+    """Trả metadata vận hành; tuyệt đối không trả credential hay dữ liệu khôi phục."""
+    return jsonify([public_profile(acc) for acc in account_mgr.accounts])
 
 @app.route("/api/migration_guide", methods=["GET"])
 def get_migration_guide():

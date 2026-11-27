@@ -1164,19 +1164,25 @@
     async function loadSettings() {
       const res = await fetch("/api/config");
       const cfg = await res.json();
-      document.getElementById("cfgGeminiKey").value = cfg.gemini_api_key || "";
+      // Secret values are intentionally absent from GET /api/config. Keeping
+      // these inputs blank avoids sending a masked value back on Save.
+      document.getElementById("cfgGeminiKey").value = "";
+      document.getElementById("cfgGeminiKey").placeholder = cfg.gemini_api_key ? "Đã lưu — nhập key mới để thay" : "Chưa cấu hình";
       document.getElementById("cfgGeminiModel").value = cfg.gemini_model || "gemini-2.5-flash";
-      document.getElementById("cfgTgToken").value = cfg.telegram_bot_token || "";
+      document.getElementById("cfgTgToken").value = "";
+      document.getElementById("cfgTgToken").placeholder = cfg.telegram_bot_token ? "Đã lưu — nhập token mới để thay" : "Chưa cấu hình";
       document.getElementById("cfgTgChat").value = cfg.telegram_chat_id || "";
     }
 
     async function saveSettings() {
       const payload = {
-        gemini_api_key: document.getElementById("cfgGeminiKey").value,
         gemini_model: document.getElementById("cfgGeminiModel").value,
-        telegram_bot_token: document.getElementById("cfgTgToken").value,
         telegram_chat_id: document.getElementById("cfgTgChat").value
       };
+      const geminiKey = document.getElementById("cfgGeminiKey").value.trim();
+      const telegramToken = document.getElementById("cfgTgToken").value.trim();
+      if (geminiKey) payload.gemini_api_key = geminiKey;
+      if (telegramToken) payload.telegram_bot_token = telegramToken;
       await apiCall("/api/config", "POST", payload);
     }
 
