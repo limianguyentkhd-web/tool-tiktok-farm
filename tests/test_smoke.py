@@ -62,6 +62,22 @@ class TestAccountProfileManager(unittest.TestCase):
             data = json.load(f)
         self.assertEqual(data[0]["status"], "Ready")
 
+    def test_record_post_job(self):
+        from core.account_manager import AccountProfileManager
+        mgr = AccountProfileManager(self.json_file)
+        job_data = {
+            "job_id": "test_job_123",
+            "serial": "dev001",
+            "status": "prepared",
+            "video_md5": "d41d8cd98f00b204e9800998ecf8427e"
+        }
+        mgr.record_post_job(job_data)
+        from core.account_manager import POST_AUDIT_FILE
+        self.assertTrue(os.path.exists(POST_AUDIT_FILE))
+        with open(POST_AUDIT_FILE, "r", encoding="utf-8") as f:
+            lines = [json.loads(line) for line in f if line.strip()]
+        self.assertTrue(any(j.get("job_id") == "test_job_123" for j in lines))
+
 
 class TestVideoValidation(unittest.TestCase):
     """Kiểm tra bộ xác thực video sau tải."""

@@ -22,6 +22,7 @@ from datetime import datetime
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ACCOUNTS_JSON = os.path.join(BASE_DIR, "tai_khoan_farm.json")
+POST_AUDIT_FILE = os.path.join(BASE_DIR, "audit_results", "post_jobs.jsonl")
 
 
 class AccountProfileManager:
@@ -148,3 +149,12 @@ class AccountProfileManager:
                 if note:
                     acc["note"] = note
                 self.save_accounts()
+
+    def record_post_job(self, job: Dict) -> None:
+        """Append-only audit trail for a post attempt; never stores credentials."""
+        with self._lock:
+            os.makedirs(os.path.dirname(POST_AUDIT_FILE), exist_ok=True)
+            with open(POST_AUDIT_FILE, "a", encoding="utf-8") as f:
+                f.write(json.dumps(job, ensure_ascii=False) + "\n")
+                f.flush()
+                os.fsync(f.fileno())

@@ -15,6 +15,9 @@ import time
 import random
 import threading
 import traceback
+import hashlib
+import shutil
+import uuid
 from typing import Callable, Optional, Dict
 from .device_manager import DeviceManager
 from .self_healing import SelfHealingEngine
@@ -171,6 +174,7 @@ class AutonomousDeviceWorker:
 
         target_video = ""
         video_title = ""
+        job = None
 
         # ── Safe cancellation point A: trước khi tải/render ──────────────
         if self._stopped:
@@ -201,6 +205,9 @@ class AutonomousDeviceWorker:
             self.log("⚠️ Không có video trong kho và chưa cài đặt link kênh nguồn cho nick này.")
             self.am.update_status(self.serial, "Thiếu video")
             return False
+
+        job = self._new_post_job(target_video, video_title, niche)
+        self.am.record_post_job(job)
 
         # ── Safe cancellation point B: trước khi push vào máy ───────────
         if self._stopped:
@@ -278,6 +285,9 @@ class AutonomousDeviceWorker:
 
             # Bấm ĐĂNG — sau điểm này KHÔNG hủy ngang
             self.log("🚀 Bấm nút ĐĂNG (POST)...")
+            job["status"] = "submit_attempted"
+            job["submitted_at"] = self._now()
+            self.am.record_post_job(job)
             self.dm.tap(self.serial, int(w * 0.75), int(h * 0.83))
             submitted = True
             self._sleep(4.0)
@@ -285,6 +295,9 @@ class AutonomousDeviceWorker:
             # Nếu stop() được gọi sau submit → báo "Đang chờ xác minh"
             if self._stopped:
                 self.am.update_status(self.serial, "Đang chờ xác minh kết quả")
+                job["status"] = "pending_verification"
+                job["note"] = "Stop requested after submit"
+                self.am.record_post_job(job)
                 self.log("⏹ Stop nhận được sau khi đã bấm Đăng — đánh dấu chờ xác minh.")
                 return True   # không rollback, không giả định thất bại
 
@@ -292,8 +305,24 @@ class AutonomousDeviceWorker:
             self.sh.auto_dismiss_popups(self.serial)
             self._sleep(2.0)
 
-            # Cập nhật thành công
+            verification = self._verify_post_result(job)
+            job["status"] = verification
+            job["verified_at"] = self._now()
+            self.am.record_post_job(job)
+
+            if verification == "failed":
+                job["archive_path"] = self._archive_video(target_video, folder, "failed", job["job_id"])
+                self.am.record_post_job(job)
+                self.am.update_status(self.serial, "Đăng thất bại", note="Xem audit trail và ảnh đối soát")
+                return False
+            if verification != "posted":
+                self.am.update_status(self.serial, "Đang chờ xác minh kết quả")
+                self.log("⚠️ Đã gửi bài nhưng chưa đủ bằng chứng xác nhận; giữ video để đối soát.")
+                return True
+
             self.am.update_post_success(self.serial, video_title, source_url)
+            job["archive_path"] = self._archive_video(target_video, folder, "posted", job["job_id"])
+            self.am.record_post_job(job)
             self.log(f"🎉 ĐĂNG THÀNH CÔNG VIDEO: {video_title}!")
 
             # Báo cáo Telegram
@@ -309,12 +338,6 @@ class AutonomousDeviceWorker:
                     )
                     self.tg.send_photo(screen_cap, caption)
 
-            # Xóa file video đã đăng
-            try:
-                os.remove(target_video)
-            except Exception:
-                pass
-
             return True
 
         except Exception as e:
@@ -323,6 +346,10 @@ class AutonomousDeviceWorker:
                 # Đã bấm Đăng nhưng có exception → không rõ kết quả
                 self.am.update_status(self.serial, "Đang chờ xác minh kết quả",
                                       note=f"Exception sau submit: {str(e)[:80]}")
+                if job:
+                    job["status"] = "pending_verification"
+                    job["note"] = f"Exception sau submit: {str(e)[:80]}"
+                    self.am.record_post_job(job)
             else:
                 self._handle_critical_error(str(e))
             return False
@@ -332,6 +359,71 @@ class AutonomousDeviceWorker:
         self.log(f"⏹ Đăng bài đã dừng theo yêu cầu ({point}).")
         self.am.update_status(self.serial, "Sẵn sàng")
         return False
+
+    def _now(self) -> str:
+        return time.strftime("%Y-%m-%dT%H:%M:%S")
+
+    def _file_md5(self, path: str) -> str:
+        digest = hashlib.md5()
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    def _new_post_job(self, video_path: str, video_title: str, niche: str) -> Dict:
+        return {
+            "job_id": uuid.uuid4().hex[:12],
+            "timestamp": self._now(),
+            "serial": self.serial,
+            "username": self.profile.get("username", ""),
+            "video_filename": os.path.basename(video_path),
+            "video_path": os.path.abspath(video_path),
+            "video_md5": self._file_md5(video_path),
+            "caption": f"{video_title} #{niche.replace(' ', '')}",
+            "status": "prepared",
+        }
+
+    def _archive_video(self, source: str, folder: str, state: str, job_id: str) -> str:
+        """Move, rather than delete, a local source video after a known outcome."""
+        if not os.path.isfile(source):
+            return ""
+        destination_dir = os.path.join(folder, state)
+        os.makedirs(destination_dir, exist_ok=True)
+        destination = os.path.join(destination_dir, f"{job_id}_{os.path.basename(source)}")
+        shutil.move(source, destination)
+        return destination
+
+    def _verify_post_result(self, job: Dict) -> str:
+        """Capture evidence and return posted, failed, or pending_verification.
+
+        This deliberately errs on the safe side: an unknown screen never counts
+        as a successful post and leaves the source video untouched.
+        """
+        audit_dir = os.path.join("logs", "audits")
+        os.makedirs(audit_dir, exist_ok=True)
+        stem = f"verify_{self.serial}_{job['job_id']}"
+        screenshot_path = os.path.join(audit_dir, stem + ".png")
+        ui_path = os.path.join(audit_dir, stem + ".xml")
+        if self.dm.take_screenshot(self.serial, screenshot_path):
+            job["screenshot_path"] = screenshot_path
+        ui_text = ""
+        if self.dm.dump_ui_xml(self.serial, ui_path):
+            job["ui_dump_path"] = ui_path
+            try:
+                with open(ui_path, "r", encoding="utf-8", errors="replace") as f:
+                    ui_text = f.read().lower()
+            except OSError:
+                pass
+
+        failures = ("network error", "try again", "checkpoint", "captcha", "community guidelines",
+                    "vi phạm", "lỗi mạng", "thử lại", "không thể đăng")
+        if any(marker in ui_text for marker in failures):
+            return "failed"
+
+        successes = ("video has been posted", "video posted", "đã đăng video", "đăng thành công")
+        if any(marker in ui_text for marker in successes):
+            return "posted"
+        return "pending_verification"
 
     # ------------------------------------------------------------------
     # Helpers
@@ -368,6 +460,9 @@ class AutonomousDeviceWorker:
                     f"ℹ️ Tool đã tạm dừng máy này để bạn xử lý, các máy khác vẫn hoạt động bình thường."
                 )
                 self.tg.send_photo(shot_path, alert_text)
+    # Kept temporarily as a string to preserve source history without letting
+    # the stale methods below override the Event-aware implementations above.
+    LEGACY_DUPLICATE_DISABLED = r'''
     def __init__(
         self,
         serial: str,
@@ -633,3 +728,4 @@ class AutonomousDeviceWorker:
                     f"ℹ️ Tool đã tạm dừng máy này để bạn xử lý, các máy khác vẫn hoạt động bình thường."
                 )
                 self.tg.send_photo(shot_path, alert_text)
+    '''
