@@ -43,3 +43,28 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# ============================================================
+# CREDENTIALS & SECRETS — TUYET DOI KHONG TRACK
+# ============================================================
+# TikTok account credentials & cookies
+cookies.txt
+*.cookie
+tai_khoan_farm.json
+danh_sach_nick_tiktok.xlsx
+
+# Proxy list
+proxies.txt
+
+# System config (Gemini key, Telegram token)
+config.json
+
+# Device & account mapping (thong tin may + nick)
+all_devices_multi_accounts.json
+channels_master_uid.json
+videos_registry.json
+
+# Farm runtime data
+devices_full_audit.json
+audit_results/
+*.json.bak

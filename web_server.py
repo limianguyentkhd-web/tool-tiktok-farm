@@ -127,7 +127,19 @@ def get_devices():
 
 @app.route("/api/profiles", methods=["GET"])
 def get_profiles():
-    return jsonify(account_mgr.accounts)
+    """Trả danh sách profiles đã được lọc — không bao gồm password, cookie, 2FA, proxy thật."""
+    SENSITIVE_FIELDS = {"login_pass", "recovery_pass", "two_fa", "cookie", "cookies",
+                        "proxy", "proxy_user", "proxy_pass", "session_token", "access_token"}
+    safe_accounts = []
+    for acc in account_mgr.accounts:
+        safe_acc = {}
+        for k, v in acc.items():
+            if k in SENSITIVE_FIELDS:
+                safe_acc[k] = "***"
+            else:
+                safe_acc[k] = v
+        safe_accounts.append(safe_acc)
+    return jsonify(safe_accounts)
 
 @app.route("/api/migration_guide", methods=["GET"])
 def get_migration_guide():
@@ -276,7 +288,18 @@ def handle_config():
         save_config(config)
         add_log("SYS", "Đã cập nhật cấu hình hệ thống config.json")
         return jsonify({"status": "ok"})
-    return jsonify(config)
+    # GET: trả config nhưng che các secret key
+    SECRET_KEYS = {"gemini_api_key", "telegram_bot_token", "telegram_token",
+                   "openai_api_key", "deepseek_api_key", "api_key", "bot_token"}
+    safe_cfg = {}
+    for k, v in config.items():
+        if k in SECRET_KEYS:
+            # Chỉ hiện 4 ký tự đầu để xác nhận key đã được set
+            prefix = str(v)[:4] if v else ""
+            safe_cfg[k] = f"{prefix}****" if prefix else "***"
+        else:
+            safe_cfg[k] = v
+    return jsonify(safe_cfg)
 
 @app.route("/api/action/start_all", methods=["POST"])
 def start_auto_post_all():
@@ -446,6 +469,12 @@ def koc_stop():
     ok, msg = koc_worker.stop_outreach()
     add_log("KOC", "⏹ Đã dừng chiến dịch tiếp cận KOC.")
     return jsonify({"status": "ok", "message": msg})
+
+@app.route("/koc_scraper.js")
+def serve_koc_scraper():
+    """Phục vụ file script cho bookmarklet 1-click trên Chrome"""
+    from flask import send_file
+    return send_file("koc_chrome_scraper.js", mimetype="application/javascript")
 
 @app.route("/api/koc/ingest", methods=["POST", "OPTIONS"])
 def koc_ingest():
@@ -899,7 +928,9 @@ def api_instagram_get_videos():
 if __name__ == "__main__":
     add_log("SYS", "TikTok Farm Studio Web Server đã khởi động tại cổng 5000.")
     print("=" * 60)
-    print("🌐 TIKTOK FARM STUDIO - WEB INTERFACE")
+    print("🌐 TIKTOK FARM STUDIO - WEB INTERFACE (SECURED LOCALHOST)")
     print("👉 Mở trình duyệt truy cập: http://127.0.0.1:5000")
+    print("🔒 Server chỉ bind 127.0.0.1 (Ngăn chặn truy cập trái phép qua mạng LAN)")
     print("=" * 60)
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    # BẢO MẬT: Chỉ lắng nghe cục bộ 127.0.0.1 để triệt tiêu hoàn toàn rủi ro truy cập trái phép qua mạng
+    app.run(host="127.0.0.1", port=5000, debug=False)
