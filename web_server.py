@@ -54,8 +54,21 @@ video_proc = VideoProcessor()
 
 # Bộ đệm log thời gian thực
 logs_buffer = []
-workers = {}
+workers = {}          # serial -> AutonomousDeviceWorker
+worker_threads = {}   # serial -> threading.Thread
 running_threads = []
+_workers_lock = threading.Lock()   # bảo vệ workers + worker_threads
+
+# Whitelist field được phép chỉnh qua /api/profiles/save (không bao gồm credential/session)
+EDITABLE_PROFILE_FIELDS = {
+    "serial", "box_name", "username", "nickname", "topic", "niche",
+    "video_folder", "source_channel_url", "backup_channel_url",
+    "source_ig_url", "source_ig_name", "note", "notes",
+}
+EDITABLE_PROFILE_STR_MAX = 500   # giới hạn độ dài mỗi field
+
+# Lock cho Instagram downloader
+_instagram_lock = threading.Lock()
 
 # Only return operational metadata to the dashboard.  Account credentials,
 # mail addresses, proxy details, recovery data, and sessions must remain local.
@@ -268,12 +281,27 @@ def get_migration_guide():
 def save_profile():
     data = request.json or {}
     serial = data.get("serial")
-    if not serial:
-        return jsonify({"status": "error", "message": "Thiếu serial thiết bị"}), 400
-    
-    account_mgr.upsert_account(data)
-    add_log("PROFILE", f"Đã lưu hồ sơ mới cho máy {serial}: {data.get('username')}")
-    return jsonify({"status": "ok", "message": "Đã lưu hồ sơ thành công"})
+    if not serial or not isinstance(serial, str) or len(serial) > 64:
+        return jsonify({"status": "error", "message": "Thiếu hoặc sai định dạng serial thiết bị"}), 400
+
+    # Whitelist: chỉ nhận metadata, không nhận credential/session/stats
+    filtered = {}
+    for field in EDITABLE_PROFILE_FIELDS:
+        if field not in data:
+            continue
+        val = data[field]
+        if not isinstance(val, str):
+            return jsonify({"status": "error", "message": f"Field '{field}' phải là chuỗi văn bản"}), 400
+        if len(val) > EDITABLE_PROFILE_STR_MAX:
+            return jsonify({"status": "error", "message": f"Field '{field}' vượt quá {EDITABLE_PROFILE_STR_MAX} ký tự"}), 400
+        filtered[field] = val.strip()
+
+    if not filtered:
+        return jsonify({"status": "error", "message": "Không có field hợp lệ nào để lưu"}), 400
+
+    account_mgr.upsert_account(filtered)
+    add_log("PROFILE", f"Đã lưu hồ sơ máy {serial}: {filtered.get('username', '')}")
+    return jsonify({"status": "ok", "message": "Đã lưu hồ sơ thành công", "saved_fields": list(filtered.keys())})
 
 @app.route("/api/config", methods=["GET", "POST"])
 def handle_config():
@@ -304,27 +332,53 @@ def start_auto_post_all():
         add_log("WARN", "Không tìm thấy thiết bị kết nối qua ADB! Đang chạy mô phỏng.")
         return jsonify({"status": "warn", "message": "Không có máy thật kết nối, vui lòng kiểm tra cổng ADB"})
 
-    add_log("SYS", f"🚀 Kích hoạt quy trình Đăng Video Tự Hành cho {len(devices)} thiết bị...")
-    for dev in devices:
-        serial = dev["serial"]
-        acc = account_mgr.get_by_serial(serial) or {"serial": serial, "box_name": dev["model"]}
-        worker = AutonomousDeviceWorker(
-            serial=serial,
-            account_profile=acc,
-            device_mgr=device_mgr,
-            self_healing=self_healing,
-            ai_vision=ai_vision,
-            telegram_notifier=telegram,
-            video_proc=video_proc,
-            account_mgr=account_mgr,
-            log_callback=lambda s, m: add_log(s[-6:], m)
-        )
-        workers[serial] = worker
-        t = threading.Thread(target=worker.run_post_cycle, daemon=True)
-        running_threads.append(t)
-        t.start()
+    started, skipped = [], []
 
-    return jsonify({"status": "ok", "message": f"Đã kích hoạt {len(devices)} luồng tự hành."})
+    with _workers_lock:
+        for dev in devices:
+            serial = dev["serial"]
+            # Bỏ qua nếu thread cũ còn sống
+            if serial in worker_threads and worker_threads[serial].is_alive():
+                skipped.append(serial)
+                continue
+
+            acc = account_mgr.get_by_serial(serial) or {"serial": serial, "box_name": dev["model"]}
+            worker = AutonomousDeviceWorker(
+                serial=serial,
+                account_profile=acc,
+                device_mgr=device_mgr,
+                self_healing=self_healing,
+                ai_vision=ai_vision,
+                telegram_notifier=telegram,
+                video_proc=video_proc,
+                account_mgr=account_mgr,
+                log_callback=lambda s, m: add_log(s[-6:], m)
+            )
+            workers[serial] = worker
+
+            def _run(w=worker, s=serial):
+                try:
+                    w.run_post_cycle()
+                except Exception as ex:
+                    add_log("ERR", f"[{s}] Worker lỗi: {ex}")
+                finally:
+                    with _workers_lock:
+                        workers.pop(s, None)
+                        worker_threads.pop(s, None)
+
+            t = threading.Thread(target=_run, daemon=True)
+            worker_threads[serial] = t
+            running_threads.append(t)
+            t.start()
+            started.append(serial)
+
+    add_log("SYS", f"🚀 start_all: bắt đầu {len(started)} máy, bỏ qua {len(skipped)} máy đang chạy.")
+    return jsonify({
+        "status": "ok",
+        "started": started,
+        "skipped": skipped,
+        "message": f"Đã kích hoạt {len(started)} luồng tự hành. Bỏ qua {len(skipped)} máy đang chạy."
+    })
 
 @app.route("/api/action/warmup_all", methods=["POST"])
 def start_warmup_all():
@@ -332,27 +386,52 @@ def start_warmup_all():
     if not devices:
         return jsonify({"status": "warn", "message": "Không có máy thật kết nối"})
 
-    add_log("WARMUP", f"❤️ Kích hoạt nuôi nick cho {len(devices)} thiết bị...")
-    for dev in devices:
-        serial = dev["serial"]
-        acc = account_mgr.get_by_serial(serial) or {"serial": serial}
-        worker = AutonomousDeviceWorker(
-            serial=serial,
-            account_profile=acc,
-            device_mgr=device_mgr,
-            self_healing=self_healing,
-            ai_vision=ai_vision,
-            telegram_notifier=telegram,
-            video_proc=video_proc,
-            account_mgr=account_mgr,
-            log_callback=lambda s, m: add_log(s[-6:], m)
-        )
-        workers[serial] = worker
-        t = threading.Thread(target=lambda: worker.run_warmup(15), daemon=True)
-        running_threads.append(t)
-        t.start()
+    started, skipped = [], []
 
-    return jsonify({"status": "ok", "message": "Đã bắt đầu chu trình nuôi nick."})
+    with _workers_lock:
+        for dev in devices:
+            serial = dev["serial"]
+            if serial in worker_threads and worker_threads[serial].is_alive():
+                skipped.append(serial)
+                continue
+
+            acc = account_mgr.get_by_serial(serial) or {"serial": serial}
+            worker = AutonomousDeviceWorker(
+                serial=serial,
+                account_profile=acc,
+                device_mgr=device_mgr,
+                self_healing=self_healing,
+                ai_vision=ai_vision,
+                telegram_notifier=telegram,
+                video_proc=video_proc,
+                account_mgr=account_mgr,
+                log_callback=lambda s, m: add_log(s[-6:], m)
+            )
+            workers[serial] = worker
+
+            def _warmup(w=worker, s=serial):
+                try:
+                    w.run_warmup(15)
+                except Exception as ex:
+                    add_log("ERR", f"[{s}] Warmup lỗi: {ex}")
+                finally:
+                    with _workers_lock:
+                        workers.pop(s, None)
+                        worker_threads.pop(s, None)
+
+            t = threading.Thread(target=_warmup, daemon=True)
+            worker_threads[serial] = t
+            running_threads.append(t)
+            t.start()
+            started.append(serial)
+
+    add_log("WARMUP", f"❤️ warmup_all: bắt đầu {len(started)} máy, bỏ qua {len(skipped)} máy đang chạy.")
+    return jsonify({
+        "status": "ok",
+        "started": started,
+        "skipped": skipped,
+        "message": f"Đã bắt đầu nuôi nick {len(started)} máy. Bỏ qua {len(skipped)} máy đang chạy."
+    })
 
 @app.route("/api/action/stop_all", methods=["POST"])
 def stop_all():
@@ -855,9 +934,14 @@ def api_instagram_download():
     if not url:
         return jsonify({"status": "error", "message": "Vui lòng nhập link Instagram Reel / Video!"}), 400
 
-    def bg_download():
-        instagram_status["is_running"] = True
+    # Dùng lock để tránh race condition khi 2 request cùng lúc lọt qua
+    with _instagram_lock:
+        if instagram_status["is_running"]:
+            return jsonify({"status": "warn", "message": "Đang có tiến trình tải Instagram đang chạy, vui lòng đợi!"}), 409
+        instagram_status["is_running"] = True   # đặt cờ trong lock trước khi tạo thread
         instagram_status["last_result"] = None
+
+    def bg_download():
         try:
             from core.instagram_downloader import InstagramDownloader
             dl = InstagramDownloader(log_callback=log_instagram_event)
