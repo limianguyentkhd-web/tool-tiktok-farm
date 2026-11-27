@@ -106,6 +106,31 @@ class TestSystemConfig(unittest.TestCase):
         self.assertFalse(DEFAULT_CONFIG["allow_insecure_tls_download"])
 
 
+class TestPostReconciler(unittest.TestCase):
+    """Kiểm tra module đối soát và truy vấn job pending."""
+
+    def test_reconcile_imports_and_pending_lookup(self):
+        from core.post_reconciler import PostReconciler
+        from core.account_manager import AccountProfileManager
+        from core.device_manager import DeviceManager
+
+        test_dir = tempfile.mkdtemp()
+        try:
+            json_file = os.path.join(test_dir, "accounts.json")
+            with open(json_file, "w", encoding="utf-8") as f:
+                json.dump([], f)
+            am = AccountProfileManager(json_file)
+            dm = DeviceManager(adb_path="adb")
+            reconciler = PostReconciler(dm, am)
+            summary = reconciler.reconcile_all_pending()
+            self.assertIn("total", summary)
+            self.assertEqual(summary["total"], len(am.get_pending_post_jobs()))
+        finally:
+            import shutil
+            shutil.rmtree(test_dir, ignore_errors=True)
+
+
+
 if __name__ == "__main__":
     suite = unittest.TestLoader().loadTestsFromModule(sys.modules[__name__])
     runner = unittest.TextTestRunner(verbosity=2)

@@ -158,3 +158,32 @@ class AccountProfileManager:
                 f.write(json.dumps(job, ensure_ascii=False) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
+
+    def get_post_jobs(self) -> Dict[str, Dict]:
+        """Đọc và trả về trạng thái mới nhất của tất cả job_id từ audit file."""
+        with self._lock:
+            if not os.path.exists(POST_AUDIT_FILE):
+                return {}
+            jobs = {}
+            try:
+                with open(POST_AUDIT_FILE, "r", encoding="utf-8") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            record = json.loads(line)
+                            jid = record.get("job_id")
+                            if jid:
+                                jobs[jid] = record
+                        except json.JSONDecodeError:
+                            continue
+            except OSError as e:
+                print(f"[-] Lỗi đọc {POST_AUDIT_FILE}: {e}")
+            return jobs
+
+    def get_pending_post_jobs(self) -> List[Dict]:
+        """Trả về danh sách các job đang ở trạng thái pending_verification."""
+        jobs = self.get_post_jobs()
+        return [j for j in jobs.values() if j.get("status") == "pending_verification"]
+

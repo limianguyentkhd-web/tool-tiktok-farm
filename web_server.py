@@ -456,6 +456,24 @@ def root_live_scan():
         add_log("ROOT_SCAN", f"❌ Lỗi rà soát: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
+@app.route("/api/action/reconcile_jobs", methods=["GET", "POST"])
+def api_reconcile_jobs():
+    """Xem danh sách hoặc kích hoạt đối soát lại các job đang ở trạng thái pending_verification."""
+    from core.post_reconciler import PostReconciler
+    reconciler = PostReconciler(
+        device_mgr=device_mgr,
+        account_mgr=account_mgr,
+        log_callback=lambda tag, msg: add_log(tag, msg)
+    )
+    if request.method == "POST":
+        add_log("RECONCILE", "🔄 Bắt đầu tiến trình đối soát tự động cho các job pending_verification...")
+        summary = reconciler.reconcile_all_pending()
+        return jsonify({"status": "ok", "summary": summary})
+
+    pending = account_mgr.get_pending_post_jobs()
+    return jsonify({"status": "ok", "total_pending": len(pending), "pending_jobs": pending})
+
+
 @app.route("/api/action/run_farm_stream", methods=["POST"])
 def trigger_farm_stream():
     """Kích hoạt luồng đăng song song 4 pha (run_farm_stream.py)."""
