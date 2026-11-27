@@ -29,10 +29,10 @@ class VideoRegistry:
         """Mở kết nối SQLite độc lập cho từng luồng/tiến trình (không chia sẻ connection)."""
         conn = sqlite3.connect(self.db_path, timeout=15.0)
         conn.row_factory = sqlite3.Row
-        # Bật WAL mode và busy timeout để tối ưu đọc/ghi đồng thời đa tiến trình
+        # Bật WAL mode, busy timeout 10s và synchronous = FULL để bảo toàn dữ liệu tuyệt đối khi crash/mất điện
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA busy_timeout = 10000;")
-        conn.execute("PRAGMA synchronous = NORMAL;")
+        conn.execute("PRAGMA synchronous = FULL;")
         return conn
 
     def _init_db(self):
@@ -43,6 +43,8 @@ class VideoRegistry:
                     content_hash TEXT PRIMARY KEY,
                     video_filename TEXT NOT NULL,
                     video_path TEXT NOT NULL,
+                    size_bytes INTEGER,
+                    mtime REAL,
                     status TEXT NOT NULL CHECK (status IN ('reserved', 'uploading', 'posted', 'failed', 'stale_pending')),
                     job_id TEXT,
                     serial TEXT,
@@ -53,6 +55,14 @@ class VideoRegistry:
                     note TEXT
                 );
             """)
+            # Hỗ trợ migration nếu bảng đã tồn tại từ trước mà thiếu cột size_bytes / mtime
+            try:
+                conn.execute("ALTER TABLE video_registry ADD COLUMN size_bytes INTEGER;")
+            except Exception: pass
+            try:
+                conn.execute("ALTER TABLE video_registry ADD COLUMN mtime REAL;")
+            except Exception: pass
+
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS video_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -151,14 +161,21 @@ class VideoRegistry:
                     cursor.execute("COMMIT;")
                     continue
 
-                # File hoàn toàn mới: Insert đặt chỗ (reserved)
+                # File hoàn toàn mới: Lấy size và mtime để đối soát tính toàn vẹn
                 video_filename = os.path.basename(video_path)
+                try:
+                    fstat = os.stat(video_path)
+                    sz_bytes = fstat.st_size
+                    mod_time = fstat.st_mtime
+                except OSError:
+                    sz_bytes, mod_time = None, None
+
                 cursor.execute("""
                     INSERT INTO video_registry (
-                        content_hash, video_filename, video_path, status,
-                        job_id, serial, username, reserved_at, updated_at
-                    ) VALUES (?, ?, ?, 'reserved', ?, ?, ?, ?, ?)
-                """, (content_hash, video_filename, os.path.abspath(video_path), job_id, serial, username, now_str, now_str))
+                        content_hash, video_filename, video_path, size_bytes, mtime,
+                        status, job_id, serial, username, reserved_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, 'reserved', ?, ?, ?, ?, ?)
+                """, (content_hash, video_filename, os.path.abspath(video_path), sz_bytes, mod_time, job_id, serial, username, now_str, now_str))
 
                 cursor.execute("""
                     INSERT INTO video_events (
@@ -271,3 +288,123 @@ class VideoRegistry:
             except Exception:
                 pass
         return stale
+
+    def verify_file_unchanged(self, content_hash: str, file_path: str) -> bool:
+        """Kiểm tra kích thước và mtime của file có bị thay đổi sau khi đã đặt trước (reserve) không."""
+        if not os.path.isfile(file_path):
+            return False
+        row = self.get_status(content_hash)
+        if not row or row.get("size_bytes") is None:
+            return True  # Fallback nếu bản ghi cũ chưa lưu thông số
+        try:
+            st = os.stat(file_path)
+            if st.st_size != row["size_bytes"]:
+                return False
+            if abs(st.st_mtime - row["mtime"]) > 0.001:
+                return False
+            return True
+        except OSError:
+            return False
+
+    def get_actionable_jobs(self, status: Optional[str] = None) -> List[Dict]:
+        """Truy vấn các job cần quản trị viên can thiệp xử lý (stale_pending hoặc failed)."""
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            if status:
+                cursor.execute("SELECT * FROM video_registry WHERE status = ? ORDER BY updated_at DESC", (status,))
+            else:
+                cursor.execute("SELECT * FROM video_registry WHERE status IN ('stale_pending', 'failed') ORDER BY updated_at DESC")
+            return [dict(r) for r in cursor.fetchall()]
+
+    def admin_resolve_job(self, content_hash: str, action: str, note: str = "") -> bool:
+        """
+        Thao tác quản trị thủ công để khép vòng đời cho các file stale_pending / failed:
+        - action = 'release': Giải phóng hash khỏi registry (xóa row), ghi nhận sự kiện 'released'
+          vào video_events. Cho phép hệ thống tái sử dụng file nếu người quản trị xác nhận video chưa từng submit.
+        - action = 'archive_failed': Di chuyển file vào failed/ và chốt trạng thái 'failed' vĩnh viễn.
+        - action = 'confirm_posted': Di chuyển file vào posted/ và chốt trạng thái 'posted' vĩnh viễn.
+        """
+        now_str = self._now()
+        conn = self._get_connection()
+        try:
+            conn.isolation_level = None
+            cursor = conn.cursor()
+            cursor.execute("BEGIN IMMEDIATE;")
+
+            cursor.execute("SELECT * FROM video_registry WHERE content_hash = ?", (content_hash,))
+            row = cursor.fetchone()
+            if not row:
+                cursor.execute("ROLLBACK;")
+                return False
+
+            row_dict = dict(row)
+            video_path = row_dict["video_path"]
+            job_id = row_dict["job_id"] or ""
+            serial = row_dict["serial"] or ""
+            username = row_dict["username"] or ""
+            from_status = row_dict["status"]
+
+            if action == "release":
+                cursor.execute("DELETE FROM video_registry WHERE content_hash = ?", (content_hash,))
+                cursor.execute("""
+                    INSERT INTO video_events (
+                        content_hash, job_id, from_status, to_status,
+                        serial, username, timestamp, note
+                    ) VALUES (?, ?, ?, 'released', ?, ?, ?, ?)
+                """, (content_hash, job_id, from_status, serial, username, now_str, f"Admin released: {note}"))
+
+            elif action == "archive_failed":
+                archive_path = ""
+                if os.path.isfile(video_path):
+                    failed_dir = os.path.join(os.path.dirname(video_path), "failed")
+                    os.makedirs(failed_dir, exist_ok=True)
+                    archive_path = os.path.join(failed_dir, f"{job_id}_{os.path.basename(video_path)}")
+                    import shutil
+                    shutil.move(video_path, archive_path)
+
+                cursor.execute("""
+                    UPDATE video_registry SET status = 'failed', updated_at = ?, note = ?, archive_path = ?
+                    WHERE content_hash = ?
+                """, (now_str, f"Admin archived failed: {note}", archive_path, content_hash))
+
+                cursor.execute("""
+                    INSERT INTO video_events (
+                        content_hash, job_id, from_status, to_status,
+                        serial, username, timestamp, note
+                    ) VALUES (?, ?, ?, 'failed', ?, ?, ?, ?)
+                """, (content_hash, job_id, from_status, serial, username, now_str, f"Admin marked failed: {note}"))
+
+            elif action == "confirm_posted":
+                archive_path = ""
+                if os.path.isfile(video_path):
+                    posted_dir = os.path.join(os.path.dirname(video_path), "posted")
+                    os.makedirs(posted_dir, exist_ok=True)
+                    archive_path = os.path.join(posted_dir, f"{job_id}_{os.path.basename(video_path)}")
+                    import shutil
+                    shutil.move(video_path, archive_path)
+
+                cursor.execute("""
+                    UPDATE video_registry SET status = 'posted', updated_at = ?, note = ?, archive_path = ?
+                    WHERE content_hash = ?
+                """, (now_str, f"Admin confirmed posted: {note}", archive_path, content_hash))
+
+                cursor.execute("""
+                    INSERT INTO video_events (
+                        content_hash, job_id, from_status, to_status,
+                        serial, username, timestamp, note
+                    ) VALUES (?, ?, ?, 'posted', ?, ?, ?, ?)
+                """, (content_hash, job_id, from_status, serial, username, now_str, f"Admin confirmed posted: {note}"))
+
+            else:
+                cursor.execute("ROLLBACK;")
+                return False
+
+            cursor.execute("COMMIT;")
+            return True
+        except Exception as e:
+            try: cursor.execute("ROLLBACK;")
+            except Exception: pass
+            print(f"[-] Lỗi admin_resolve_job: {e}")
+            return False
+        finally:
+            conn.close()

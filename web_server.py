@@ -503,6 +503,38 @@ def api_reconcile_jobs():
         "pending_jobs": pending
     })
 
+@app.route("/api/action/registry/actionable", methods=["GET"])
+def api_registry_actionable():
+    """Lấy danh sách các video bị kẹt ở trạng thái stale_pending hoặc failed cần admin xử lý."""
+    from core.video_registry import VideoRegistry
+    vr = VideoRegistry()
+    status_filter = request.args.get("status")
+    jobs = vr.get_actionable_jobs(status_filter)
+    return jsonify({"status": "ok", "total": len(jobs), "jobs": jobs})
+
+@app.route("/api/action/registry/resolve", methods=["POST"])
+def api_registry_resolve():
+    """Admin xử lý thủ công cho một file video (release | archive_failed | confirm_posted)."""
+    from core.video_registry import VideoRegistry
+    data = request.json or {}
+    content_hash = data.get("content_hash", "").strip()
+    action = data.get("action", "").strip()
+    note = data.get("note", "").strip()
+
+    if not content_hash or not action:
+        return jsonify({"status": "error", "message": "Thiếu content_hash hoặc action"}), 400
+
+    if action not in ("release", "archive_failed", "confirm_posted"):
+        return jsonify({"status": "error", "message": "Action không hợp lệ. Chỉ chấp nhận: release, archive_failed, confirm_posted"}), 400
+
+    vr = VideoRegistry()
+    ok = vr.admin_resolve_job(content_hash, action, note)
+    if ok:
+        add_log("ADMIN", f"Quản trị viên đã thực hiện '{action}' cho video {content_hash[:8]}... (Ghi chú: {note})")
+        return jsonify({"status": "ok", "message": f"Thao tác '{action}' thành công"})
+    return jsonify({"status": "error", "message": f"Không tìm thấy video hoặc thao tác '{action}' thất bại"}), 404
+
+
 
 @app.route("/api/action/run_farm_stream", methods=["POST"])
 def trigger_farm_stream():

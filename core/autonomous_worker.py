@@ -219,7 +219,13 @@ class AutonomousDeviceWorker:
         if self._stopped:
             return self._post_cancelled("Point B: trước push file")
 
-        # 2. Đẩy video sang điện thoại
+        # 2. Kiểm tra tính toàn vẹn của file trước khi đẩy sang điện thoại (size & mtime)
+        if not self.vr.verify_file_unchanged(content_hash, target_video):
+            self.log("❌ File video đã bị thay đổi sau khi reserve! Hủy bỏ lượt đăng để đảm bảo an toàn.")
+            self.vr.mark_failed(content_hash, job_id, note="File altered after reservation")
+            return self._post_cancelled("File altered after reservation")
+
+        # Đẩy video sang điện thoại
         self.am.update_status(self.serial, "Đang nạp video vào máy")
         self.vr.mark_uploading(content_hash, job_id, note="Bắt đầu nạp video vào Camera Android")
         remote_filename = f"vid_{int(time.time())}.mp4"

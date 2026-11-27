@@ -205,6 +205,31 @@ class TestVideoRegistry(unittest.TestCase):
         res_after_fail = vr.reserve_unposted_video(self.videos_dir, "user1", "serial01", "job_retry")
         self.assertIsNone(res_after_fail)
 
+    def test_file_integrity_and_admin_resolve(self):
+        from core.video_registry import VideoRegistry
+        vr = VideoRegistry(self.db_path)
+
+        # 1. Reserve file
+        res = vr.reserve_unposted_video(self.videos_dir, "user1", "serial01", "job_integrity")
+        self.assertIsNotNone(res)
+        vpath, vhash = res
+
+        # File ban đầu chưa bị sửa -> verify True
+        self.assertTrue(vr.verify_file_unchanged(vhash, vpath))
+
+        # Giả lập file bị ghi đè nội dung sau khi reserve
+        with open(vpath, "wb") as f:
+            f.write(b"tampered content" * 200)
+        self.assertFalse(vr.verify_file_unchanged(vhash, vpath))
+
+        # 2. Test Admin resolve: release
+        vr.mark_failed(vhash, "job_integrity", note="Tampered")
+        self.assertIsNotNone(vr.get_status(vhash))
+        # Admin thực hiện release -> xóa row khỏi registry
+        self.assertTrue(vr.admin_resolve_job(vhash, "release", note="Admin verified safe to release"))
+        self.assertIsNone(vr.get_status(vhash))
+
+
 
 
 
