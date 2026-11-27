@@ -12,6 +12,7 @@ import subprocess
 from typing import Optional, List, Tuple
 import imageio_ffmpeg
 from yt_dlp import YoutubeDL
+from .config import load_config
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = os.path.join(BASE_DIR, "raw_videos")
@@ -38,12 +39,62 @@ class VideoProcessor:
             pass
         return 0.0
 
+    def validate_downloaded_video(
+        self,
+        video_path: str,
+        min_size_bytes: int = 50 * 1024,
+        max_size_bytes: int = 400 * 1024 * 1024,
+        max_duration_sec: float = 900.0
+    ) -> bool:
+        """
+        Kiểm tra toàn vẹn video sau khi tải:
+        - Tồn tại và dung lượng hợp lệ (50KB đến 400MB)
+        - Thời lượng hợp lệ qua FFmpeg (0 < duration <= max_duration_sec)
+        - Container và streams có thể đọc được bằng FFmpeg
+        """
+        if not video_path or not os.path.exists(video_path):
+            print(f"[-] File video không tồn tại: {video_path}")
+            return False
+
+        sz = os.path.getsize(video_path)
+        if sz < min_size_bytes:
+            print(f"[-] File video quá nhỏ ({sz} bytes < {min_size_bytes}), có thể bị lỗi mạng/HTML rỗng.")
+            try: os.remove(video_path)
+            except Exception: pass
+            return False
+
+        if sz > max_size_bytes:
+            print(f"[-] File video vượt quá dung lượng tối đa ({sz / (1024*1024):.1f}MB > {max_size_bytes / (1024*1024)}MB).")
+            try: os.remove(video_path)
+            except Exception: pass
+            return False
+
+        duration = self.get_duration(video_path)
+        if duration <= 0.0:
+            print(f"[-] File video không có stream hợp lệ hoặc bị lỗi header (duration={duration}).")
+            try: os.remove(video_path)
+            except Exception: pass
+            return False
+
+        if duration > max_duration_sec:
+            print(f"[-] Video dài bất thường ({duration:.1f}s > {max_duration_sec}s), hủy xử lý để tránh spam/treo farm.")
+            try: os.remove(video_path)
+            except Exception: pass
+            return False
+
+        return True
+
     def download_video(self, url: str, output_dir: str = RAW_DIR) -> Optional[Tuple[str, str]]:
         """
         Tải video chất lượng tốt nhất không logo từ Douyin, TikTok, Shorts, Reels, Instagram.
-        Trả về (đường_dẫn_file, tiêu_đề_gốc).
+        Mặc định: Kiểm tra TLS/SSL nghiêm ngặt.
+        Trả về (đường_dẫn_file, tiêu_đề_gốc) sau khi đã xác thực file hợp lệ.
         """
         os.makedirs(output_dir, exist_ok=True)
+        cfg = load_config()
+        allow_insecure_tls = bool(cfg.get("allow_insecure_tls_download", False))
+        if allow_insecure_tls:
+            print("[!] CẢNH BÁO BẢO MẬT: allow_insecure_tls_download=True đang bật! Kiểm tra chứng chỉ TLS bị tắt theo cấu hình.")
 
         # Nếu là link Instagram -> Sử dụng InstagramDownloader chuyên trách
         if "instagram.com" in url.lower():
@@ -52,7 +103,10 @@ class VideoProcessor:
                 ig_dl = InstagramDownloader(raw_dir=output_dir)
                 res = ig_dl.download_url(url, auto_reup=False)
                 if res and res.get("success"):
-                    return res["final_video"], res.get("title", "Instagram_Reel")
+                    fn = res["final_video"]
+                    if self.validate_downloaded_video(fn):
+                        return fn, res.get("title", "Instagram_Reel")
+                    return None
             except Exception as e:
                 print(f"[-] Lỗi tải qua InstagramDownloader: {e}")
 
@@ -63,7 +117,7 @@ class VideoProcessor:
             "merge_output_format": "mp4",
             "quiet": True,
             "no_warnings": True,
-            "nocheckcertificate": True
+            "nocheckcertificate": allow_insecure_tls
         }
         try:
             with YoutubeDL(ydl_opts) as ydl:
@@ -74,6 +128,11 @@ class VideoProcessor:
                 if not filename.endswith(".mp4"):
                     filename = os.path.splitext(filename)[0] + ".mp4"
                 title = info.get("title", "")
+
+                # Xác thực tính toàn vẹn và an toàn của video sau khi tải
+                if not self.validate_downloaded_video(filename):
+                    return None
+
                 return filename, title
         except Exception as e:
             print(f"[-] Lỗi tải video từ {url}: {e}")

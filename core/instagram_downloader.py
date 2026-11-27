@@ -20,6 +20,7 @@ from typing import Optional, Dict, List, Tuple
 
 import imageio_ffmpeg
 from yt_dlp import YoutubeDL
+from .config import load_config
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = os.path.join(BASE_DIR, "raw_videos")
@@ -327,6 +328,11 @@ class InstagramDownloader:
         download_result = None
 
         # 1. Thử yt-dlp trước (tối ưu tốc độ cao và tự động gộp audio)
+        cfg = load_config()
+        allow_insecure_tls = bool(cfg.get("allow_insecure_tls_download", False))
+        if allow_insecure_tls:
+            self.log_callback("WARN", "[!] CẢNH BÁO: allow_insecure_tls_download=True đang bật. Đang bỏ qua kiểm tra TLS!")
+
         ydl_opts = {
             "outtmpl": os.path.join(self.raw_dir, f"{clean_name}.%(ext)s"),
             "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
@@ -334,7 +340,7 @@ class InstagramDownloader:
             "ffmpeg_location": self.ffmpeg_path,
             "quiet": True,
             "no_warnings": True,
-            "nocheckcertificate": True,
+            "nocheckcertificate": allow_insecure_tls,
         }
         if self.cookie_file and os.path.exists(self.cookie_file):
             ydl_opts["cookiefile"] = self.cookie_file

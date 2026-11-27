@@ -23,7 +23,8 @@ DEFAULT_CONFIG = {
     "action_timeout_seconds": 45,
     "max_retries_before_ai": 2,
     "human_swipe_min_ms": 300,
-    "human_swipe_max_ms": 700
+    "human_swipe_max_ms": 700,
+    "allow_insecure_tls_download": False
 }
 
 def load_config() -> dict:
